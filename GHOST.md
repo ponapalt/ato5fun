@@ -34,7 +34,7 @@
 
 | ファイル | 主な中身 |
 |---|---|
-| `ghost/master/main.dic` | すべて。起動（`OnFirstBoot` `OnBoot` `OnGhostChanged` `OnGhostCalled` `OnVanished`。共通処理は `ATO5_BOOT`、あいさつは `ATO5_GREETING`）、切り替え（`OnGhostChanging`）、ほかのゴースト（`OnOtherGhost*`）、5分後の返事（`OnAITalk` `OnCommunicate` `OnFileDrop2`）、消滅（`OnVanish*`）、OS の様子（`OnSessionLock/Unlock` `OnSysSuspend/Resume` `OnBattery*` `OnScreenSaverEnd` `OnWindowState*`）、更新・インストール（`OnUpdate*` `OnInstall*`）、終了の引き延ばし（`OnClose` `OnCloseAll`、`ATO5_FAREWELL`）、二度寝（`ATO5_NAP_*`）、マウスとキー（`OnMouseDoubleClick` `OnMouseMove` `OnMouseWheel` `OnMouseDrag*` `OnKeyPress`）、毎秒の状態機械（`OnSecondChange`）、時報（`OnHourTimeSignal`、`ATO5_SNOOZE`）、トーク（`ATO5_TALK` など）、右クリックメニューの見た目（`OnMouseDown` が押されたキャラを `ato5_menu_scope` に覚え、`On_menu.*` が `ATO5_MENU_FILE` / `ATO5_MENU_COLOR` で \0 用と \1 用を返し分ける。配置とフォントは `ghost/master/descript.txt`）。記録帳（`ATO5_DB`、借金帳 `ATO5_DEBT_*`、いつものお帰り `ATO5_HABIT_*`）、トレイのアイコン（`ATO5_TRAY`）、Windows Update（`OnOSUpdateInfo`、`ATO5_OS_*`）はファイルの末尾 |
+| `ghost/master/main.dic` | すべて。起動（`OnFirstBoot` `OnBoot` `OnGhostChanged` `OnGhostCalled` `OnVanished`。共通処理は `ATO5_BOOT`、あいさつは `ATO5_GREETING`）、切り替え（`OnGhostChanging`）、呼び出し（`OnGhostCalling` `OnGhostCallComplete`。Claudia のときだけ話す）、ほかのゴースト（`OnOtherGhost*`）、5分後の返事（`OnAITalk` `OnCommunicate` `OnFileDrop2`）、消滅（`OnVanish*`）、OS の様子（`OnSessionLock/Unlock` `OnSysSuspend/Resume` `OnBattery*` `OnScreenSaverEnd` `OnWindowState*`）、更新・インストール（`OnUpdate*` `OnInstall*`）、終了の引き延ばし（`OnClose` `OnCloseAll`、`ATO5_FAREWELL`）、二度寝（`ATO5_NAP_*`）、マウスとキー（`OnMouseDoubleClick` `OnMouseMove` `OnMouseWheel` `OnMouseDrag*` `OnKeyPress`）、毎秒の状態機械（`OnSecondChange`）、時報（`OnHourTimeSignal`、`ATO5_SNOOZE`）、トーク（`ATO5_TALK` など）、右クリックメニューの見た目（`OnMouseDown` が押されたキャラを `ato5_menu_scope` に覚え、`On_menu.*` が `ATO5_MENU_FILE` / `ATO5_MENU_COLOR` で \0 用と \1 用を返し分ける。配置とフォントは `ghost/master/descript.txt`）。記録帳（`ATO5_DB`、借金帳 `ATO5_DEBT_*`、いつものお帰り `ATO5_HABIT_*`）、トレイのアイコン（`ATO5_TRAY`）、Windows Update（`OnOSUpdateInfo`、`ATO5_OS_*`）はファイルの末尾 |
 
 新しいイベントに反応させるときに書く場所: `main.dic`。関数・変数は `ATO5_` / `ato5_` で始める。状態変数は起動のたびに `ATO5_INIT` で初期化する（新しい状態変数もここに足す）。起動の入口（`OnBoot` など）は、どれも `ATO5_BOOT` を通す（通さないと、前回の `ato5_close_until` などが残って、起動直後に自分で終了してしまう）。
 
@@ -60,6 +60,14 @@
 |---|---|---|---|
 | `\0` | あと5分ちゃん | 寝ぼすけの令嬢。一人称「わたくし」、相手は「あなた」。「～ですわ」「～ですの」「～くださいませ」。何でも「あと5分」で引き延ばす。強がりで、寂しくないふりをする | 0-9, 20-25 |
 | `\1` | 置き時計ゅう | お嬢の置き時計……ではなく、見張りを自称する木の置き時計。ふだんは「ピ。」で始まる無機質なカタカナ（「～デス」「～マセン」）で、時刻と残り時間を秒まで正確に告げる。お嬢の言い訳へのツッコミだけ、カタカナの偽関西弁（「～ヤ」「～ネン」「～チャウ」「～ヤロ」）になる。お嬢を「オ嬢」、ユーザーを「ユーザー様」と呼ぶ。スヌーズボタンは無い（それがネタなので「ジリリ」とは鳴らさない） | 10, 11 |
+
+### 裏設定（お嬢の正体）
+
+- お嬢の正体は、サンク侯爵家の令嬢**ミニュエット・ド・サンク**。名前は舞踏曲のメヌエット（minuet）と英語の minute、家名はフランス語の cinq（5）で、並べると「5分」になる。
+- 表の顔: 社交界では「朝のお茶会にいつも一番乗りで、夜会では最後まで優雅に踊りきる令嬢」で通っている（実はその家の「朝のお茶会」は午後三時に始まる）。クロード公爵家の Claudia（同じ作者のゴースト「悪役令嬢クローディア」）とは社交界の友人で、家格は向こうが上なので「Claudia様」と呼ぶ。
+- このゴーストの姿は、邸宅の奥の寝室での「とてもじゃないが見せられない」すがた。とくに Claudia には知られたくない。置き時計ゅうは寝室の時計で、この姿を知る唯一の証人。ユーザーは、うっかり寝室に通されてしまった共犯者。
+- **あくまでにおわせる程度にとどめる。** 「あと5分」で粘るだらだら令嬢の嫌ゴ、という本筋は変えない。お嬢は本名も家名も名乗らない（ゅうが「ミニュ……」と言いかけて止めるところまで）。readme にも書かない。出す場所は、Claudia との切り替え・呼び出し・起動・終了の反応（`ATO5_CLAUDIA_CHANGING`、`ATO5_CLAUDIA_CHANGED`、`OnGhostCalling`、`OnGhostCalled`、`OnGhostCallComplete`、`OnOtherGhostBooted`、`OnOtherGhostClosed`）と、ごくたまのトーク `ATO5_SECRET`（自動のランダムトークの約 5%）だけ。
+- Claudia 側にも対応する台詞がある（`GitHub\claudia` の `yaya_change.dic` の「あと5分ちゃん」の節と、`yaya_aitalk.dic` のミニュエットの話）。Claudia は友人を「ミニュエットさん」と呼び、正体に気づいているのかいないのかは、はっきりさせない。設定を変えるときは両方をそろえる。
 
 シェルは `shell/master/`（`\0` は 231x460、`\1` は 117x160。32bit RGBA PNG、`seriko.use_self_alpha,1`）。`\0` はナイトキャップ、紫の縦ロール、水色のボタン付きパジャマ、ピンクの目覚まし時計と枕を持った姿。`\1` は点の目と横一文字の口の、木の置き時計（gpt-image で生成し、アルファを 128 で 2 値化してから box で縮小した。生成画像は本体がわずかに半透明で、周りに薄い光の輪が出るため。lanczos で縮小すると縁の外に薄い輪が出る）。
 
