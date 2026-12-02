@@ -1,0 +1,20 @@
+# Files excluded when creating the .nar (gitignore syntax).
+# https://ssp.shillest.net/ukadoc/manual/descript_install.html
+
+# git metadata (ghost/master/dic/system is a submodule in the repository, but plain files in the nar)
+.git
+.gitmodules
+/.gitignore
+/.narignore
+
+# files of the system dictionary repository
+/ghost/master/dic/system/.github/
+/ghost/master/dic/system/.vscode/
+/ghost/master/dic/system/.gitattributes
+/ghost/master/dic/system/LICENSE
+/ghost/master/dic/system/README.md
+/ghost/master/dic/system/docs/
+
+# runtime data
+profile/
+yaya_variable.cfg

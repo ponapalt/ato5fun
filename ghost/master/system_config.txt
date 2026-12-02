@@ -1,8 +1,5 @@
-// system dictionaries (yaya-dic)
-dic, yaya_config.txt
-
-dic, system/yaya_shiori3.dic, UTF-8
-dic, system/yaya_optional.dic, UTF-8
+﻿// system dictionary (yaya-dic, git submodule)
+dicdir, dic/system
 
 ignoreiolog, ID: OnSecondChange
 ignoreiolog, ID: OnMouse

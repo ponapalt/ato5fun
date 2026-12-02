@@ -1,0 +1,20 @@
+charset,UTF-8
+
+descript
+{
+	version,1
+}
+
+// 当たり判定は手前 (先に書いたもの) から順に判定される
+// Face: 顔 / Bust: 胴体 / Head: 帽子と髪 (いちばん奥)
+surface0,1,2,3
+{
+	collision0,62,110,178,205,Face
+	collision1,55,212,186,340,Bust
+	collision2,40,38,201,270,Head
+}
+
+// 相方 (\1) は使わない。表示させないための透明なダミー
+surface10
+{
+}
