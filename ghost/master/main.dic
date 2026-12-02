@@ -8,6 +8,7 @@
 //     寝始めるとゆっくり画面の中央へ歩いてくる (ドラッグで動かせる)。
 //   * 正時に5分遅れの時報 (文字のみ)。話は5分後に持ち越す・聞き返すなど、すべて「あと5分」で引き延ばす。
 //   * 「あと5分」の借金帳と、いつものお帰りの時刻を、記録帳 ato5.db (SQLite) に付ける。トレイのアイコンも寝る。
+//   * ふつうモード (ato5_normal) では、終了の引き延ばしと勝手な二度寝など、普段使いの邪魔になるものを切る。
 // ユーザーのファイルの削除・書き換え、ネットワーク通信、音の再生、点滅などの激しい演出は一切行わない。
 // 書き込むのは ghost/master/ の変数ファイルと ato5.db だけ。
 //
@@ -103,6 +104,9 @@ ATO5_REC_INIT
 	if GETTYPE(ato5_last_bye_at) != 1 {
 		ato5_last_bye_at = 0	// 最後に自分で終了した時刻
 	}
+	if GETTYPE(ato5_normal) != 1 {
+		ato5_normal = 0	// ふつうモード (1 なら、普段使いの邪魔になる仕組みを切る。OnAto5Normal)
+	}
 	if GETTYPE(ato5_rec_carried) != 1 {
 		ato5_rec_carried = 0	// 借金帳に、それまでの引き延ばしを繰り越したか (ATO5_DB)
 	}
@@ -185,6 +189,18 @@ ATO5_BUSY
 	}
 }
 
+// ふつうモードなら 1。終了の引き延ばし、勝手な二度寝 (画面の中央へ歩いてくる)、
+// 頼まれていない入力ボックス、ファイルのドロップの横取り、おしゃべりの5分待ちを切る
+ATO5_NORMAL
+{
+	if ato5_normal == 1 {
+		1
+	}
+	else {
+		0
+	}
+}
+
 // 切り替えた先と、戻ってきた元が違うか (寄り道)。両方のゴースト名 (Reference2) があればそれで、無ければ表示名で比べる
 // _argv: 0=行き先のゴースト名 1=戻り元のゴースト名 2=行き先の表示名 3=戻り元の表示名
 ATO5_DETOUR
@@ -252,7 +268,9 @@ ATO5_BOOT
 {
 	ATO5_INIT
 	ato5_rec_boots += 1
-	ato5_boot_nap_at = ATO5_NOW() + _argv[0]
+	if !ATO5_NORMAL {
+		ato5_boot_nap_at = ATO5_NOW() + _argv[0]
+	}
 	void ATO5_HABIT_PLAN
 	// トレイのアイコンは descript.txt の icon に戻しておく (前回、寝たまま終わったときのため)
 	"\1\s[10]\![set,otherghosttalk,after]\![set,tasktrayicon,--reset]"
@@ -465,6 +483,13 @@ OnClose
 		// OS のシャットダウンなどは引き止めない
 		_s = "\0\s[20]おやすみなさいませ……\w9\-\e"
 	}
+	elseif ATO5_NORMAL {
+		// ふつうモード。引き止めずに終了する (すぐ起動し直されても「ついさっき」とは言わないよう、時刻は残さない)
+		ato5_bye = 1
+		ato5_last_bye_at = 0
+		void ATO5_HABIT_QUIT
+		_s = "\0\s[20]……もうお休みですの？\w9\n\s[0]ふつうモードですもの、お引き止めはいたしませんわ。\w9\n\s[23]……あと5分くらい、いてくださってもよろしいのに。\w9\1\s[10]ピ。オ疲レサマデシタ。\w9\0\![set,tasktrayicon,--reset]\-\e"
+	}
 	elseif ato5_close_until == 0 {
 		// 最初の終了要求
 		ato5_close_until = _now + ATO5_UNIT()
@@ -481,6 +506,9 @@ OnClose
 			// 予告したとおりの時刻にお帰りになった
 			_s = REPLACE(_s, "\e", "\w9\1\n\n" + _hit + "\e")
 		}
+		// 普段使いで困っている人のために、ふつうモードへの入口を置く
+		// 選択肢を待つ間は再生不能 (OnSecondChange の Reference3 が 0) になって終了待ちが進まないので、20秒で必ず閉じる
+		_s = REPLACE(_s, "\e", "\0\n\n\q[ふつうモードにして、今すぐ終了する,OnAto5Normal,quit]\![set,choicetimeout,20000]\e")
 		_s = REPLACE(_s, "\e", ATO5_TRAY + "\e")
 	}
 	else {
@@ -558,6 +586,80 @@ ATO5_FAREWELL
 	else {
 		"\0\s[4]……5分、経ってしまいましたわね。\w9%(_rec)%(_debt)\w9\0\n\n\s[6]約束ですもの、ちゃんと終了いたしますわ。\w9\n\s[21]では、また起こしてくださいませね。おやすみなさいませ……zzz%(_tray)\w9\-\e"
 	}
+}
+
+//------------------------------------------------------------------------------
+// ふつうモード (「ふつうに呼びたい」人のための設定。ato5_normal、起動をまたいで残す。既定は 0 = 嫌ゴ)
+// 切るのは、普段使いの邪魔になるものだけ: 終了の引き延ばし、勝手な二度寝 (画面の中央へ歩いてくる)、
+// 頼まれていない入力ボックス、ファイルのドロップの横取り、おしゃべりの5分待ち。
+// 「あと5分」の口癖、時報のスヌーズ (文字だけ)、話しかけへの5分後の返事、借金帳、いつものお帰りの予告は残す。
+// 入口は、置き時計ゅうのダブルクリックと、最初の終了要求の吹き出しに出す選択肢
+//------------------------------------------------------------------------------
+
+// 置き時計ゅうの吹き出しに出す、切り替えの選択肢。
+// 選択肢を待つ間は再生不能になり、終了待ちや二度寝が進まないので、20秒で必ず閉じる
+// (SSP の設定で選択肢のタイムアウトを切っていても、何もしなければ終わるように)
+ATO5_NORMAL_CHOICE
+{
+	if ATO5_NORMAL {
+		"\q[嫌ゴモードに戻す,OnAto5Normal,0]\![set,choicetimeout,20000]"
+	}
+	else {
+		"\q[ふつうモードにする,OnAto5Normal,1]\![set,choicetimeout,20000]"
+	}
+}
+
+// ふつうモードで、なでられたり揺らされたりして眠くなったとき (寝ない)
+ATO5_NAP_RESIST
+{
+	"\0\s[20]……ふあ。\w9\n眠くなってまいりましたけれど……\w9\n\s[8]ふつうモードですもの、寝ませんわ。\w9\n\s[20]……あと5分は、我慢いたしますわ。\e"
+}
+
+// 選択肢から。Reference0: 1 = ふつうモードにする、0 = 嫌ゴモードに戻す、quit = ふつうモードにして今すぐ終了する
+OnAto5Normal
+{
+	_now = ATO5_NOW()
+	_r = TOSTR(reference[0])
+	_s = ""
+	if ato5_bye {
+		// もう終了するところ
+		_s = ""
+	}
+	elseif _r == "0" {
+		ato5_normal = 0
+		_s = "\0\s[24]おーっほっほ！\w9\n\s[8]やはり、わたくしの「あと5分」が恋しくなりましたのね。\w9\n\s[20]終了も二度寝も、たっぷり引き延ばして差し上げますわ。\w9\1\s[10]ピ。嫌ゴモードニ戻シマシタ。\e"
+	}
+	else {
+		ato5_normal = 1
+		ato5_boot_nap_at = 0
+		// 寝ていたら起こす (寝ていた時間は、ATO5_NAP_TICK と同じく借金帳に付ける)。歩いている途中なら止めて、画面の下へ戻す
+		_wake = ""
+		if ato5_nap_until > 0 {
+			if ato5_nap_start > 0 {
+				void ATO5_DEBT_ADD("nap", _now - ato5_nap_start)
+			}
+			ato5_nap_until = 0
+			ato5_nap_round = 0
+			ato5_nap_start = 0
+			ato5_next_dream = 0
+			_wake = "\![moveasync,cancel]\![set,alignmenttodesktop,bottom]"
+		}
+		if ato5_close_until > 0 {
+			// 終了を待っていた。待たずに、今すぐ終了する (引き延ばした分は借金帳に付ける)
+			if ato5_close_start > 0 {
+				void ATO5_DEBT_ADD("close", _now - ato5_close_start)
+			}
+			ato5_close_until = 0
+			ato5_close_start = 0
+			ato5_bye = 1
+			ato5_last_bye_at = 0
+			_s = "\0%(_wake)\s[23]……ふつうに、ですの？\w9\n\s[20]わかりましたわ。\w9次からは、すぐにお休みいたします。\w9\n\s[4]では、今回も、今すぐ……おやすみなさいませ。\![set,tasktrayicon,--reset]\w9\-\e"
+		}
+		else {
+			_s = "\0%(_wake)\s[23]……ふつうに、ですの？\w9\n\s[9]べ、別に構いませんわ。\w9\n\s[0]終了のときは、すぐにお休みいたします。\w9\n勝手に二度寝もいたしませんわ。\w9\n\s[20]……「あと5分」は口癖ですから、直りませんけれど。\w9\1\s[10]ピ。フツウモードニシマシタ。\w9\n元ニ戻スニハ、私ヲダブルクリック。%(ATO5_TRAY)\e"
+		}
+	}
+	_s
 }
 
 //------------------------------------------------------------------------------
@@ -732,12 +834,18 @@ OnMouseDoubleClick
 		elseif RAND(3) == 0 {
 			// ついでに、お嬢の借金の取り立て (借りがなければ、普段どおり)
 			_s = ATO5_DEBT_TALK
-			if _s == "" {
-				_s = ATO5_CLOCK_POKE
-			}
 		}
-		else {
+		// 設定の入口 (ふつうモードの切り替え) は置き時計ゅうの吹き出しに出す。
+		// 借金の取り立ては置き時計ゅうの吹き出しが埋まるので、お嬢の吹き出しに出す
+		_at = "\1\n\n"
+		if _s != "" && !ato5_bye && ato5_close_until == 0 && ato5_nap_until == 0 {
+			_at = "\0\n\n"
+		}
+		if _s == "" && !ato5_bye {
 			_s = ATO5_CLOCK_POKE
+		}
+		if !ato5_bye {
+			_s = REPLACE(_s, "\e", _at + ATO5_NORMAL_CHOICE + "\e")
 		}
 	}
 	elseif ato5_nap_until > 0 {
@@ -750,7 +858,7 @@ OnMouseDoubleClick
 		_min = (ato5_nap_until - _now + 59) / 60
 		_s = "\0\s[21]……むにゃ……\w9あと5分……\w9\w9\n\s[21]（また5分延びたようですわ。起きるまで、あと%(_min)分ほど）%(ATO5_TRAY)\e"
 	}
-	elseif RAND(4) == 0 {
+	elseif !ATO5_NORMAL && RAND(4) == 0 {
 		_s = ATO5_NAP_BEGIN(0)
 	}
 	elseif RAND(3) == 0 && ato5_ask_at == 0 {
@@ -793,7 +901,12 @@ OnMouseMove
 		}
 		elseif ato5_pet >= 70 {
 			ato5_pet = 0
-			_s = ATO5_NAP_BEGIN(0)
+			if ATO5_NORMAL {
+				_s = ATO5_NAP_RESIST
+			}
+			else {
+				_s = ATO5_NAP_BEGIN(0)
+			}
 		}
 	}
 	_s
@@ -828,12 +941,27 @@ ATO5_CLOCK_POKE : nonoverlap
 	"\0\s[22]わたくしの時計に、さわらないでくださいまし！\w9\1\s[10]ピ。私ハ、オ嬢ノ時計デハアリマセン。\w9\n\s[11]……ドッチカ言ウタラ、見張リヤ。\e"
 }
 
-// 5分前につつかれた件を、5分後に聞き返す
-ATO5_ASK : nonoverlap
+// 5分前につつかれた件を、5分後に聞き返す (ふつうモードでは、入力ボックスを開かない)
+ATO5_ASK
+{
+	if !ATO5_NORMAL && RAND(5) < 2 {
+		ATO5_ASK_BOX
+	}
+	else {
+		ATO5_ASK_PLAIN
+	}
+}
+
+ATO5_ASK_PLAIN : nonoverlap
 {
 	"\0\s[0]それで、5分前のご用件は何でしたの？\w9\n\s[20]……あら、わたくしが聞く側でしたかしら。\e"
 	"\0\s[20]さっきつつかれた件ですけれど……\w9\n\s[22]どなたの、何の件でしたかしら！\e"
 	"\0\s[0]5分経ちましたわ。\w9\n\s[20]では、ご用件を……\w9\n\s[3]……あなた、まだそこにいらっしゃる？\e"
+}
+
+// 入力ボックスを開いて聞き返す
+ATO5_ASK_BOX : nonoverlap
+{
 	"\0\s[0]5分経ちましたわ。\w9\n\s[0]お約束どおり、ご用件を伺いますわ。\w9\n\s[20]どうぞ、そちらにお書きくださいませ。\![open,communicatebox]\e"
 	"\0\s[20]5分経ちましたわね。\w9\n\s[0]さあ、ご用件をどうぞ。\w9\n\s[20]お返事は、また5分後ですけれど。\![open,communicatebox]\e"
 }
@@ -954,8 +1082,12 @@ OnSecondChange
 		elseif _now >= ato5_next_talk {
 			ato5_next_talk = _now + 180 + RAND(120)
 			_r = RAND(8)
-			if _r < 2 {
+			if _r < 2 && !ATO5_NORMAL {
 				_s = ATO5_NAP_BEGIN(0)
+			}
+			elseif _r < 2 {
+				// ふつうモードでは、勝手に二度寝しない
+				_s = ATO5_TALK
 			}
 			elseif _r == 2 && ato5_cliff_at == 0 {
 				_s = ATO5_CLIFF_BEGIN
@@ -1042,7 +1174,13 @@ OnAITalk
 {
 	_now = ATO5_NOW()
 	_s = ""
-	if ato5_nap_until > 0 {
+	if ATO5_NORMAL {
+		// ふつうモードでは、待たせずに話す
+		ato5_aitalk_at = 0
+		ato5_next_talk = _now + 180 + RAND(120)
+		_s = ATO5_TALK
+	}
+	elseif ato5_nap_until > 0 {
 		_s = "\0\s[21]……むにゃ……お話は……あと5分……zzz\e"
 	}
 	elseif ato5_close_until > 0 {
@@ -1115,7 +1253,8 @@ OnFileDrop2
 		}
 	}
 	_s = ""
-	if !_archive && _n > 0 && ato5_close_until == 0 && !ato5_bye {
+	// ふつうモードでは応答しない (SSP の既定の処理で、画像ビューアーなどが開く)
+	if !_archive && !ATO5_NORMAL && _n > 0 && ato5_close_until == 0 && !ato5_bye {
 		_sp = SPLITPATH(_list[0])
 		_name = ATO5_SAFE(_sp[2] + _sp[3], 30)
 		if ato5_drop_at > 0 {
@@ -1292,7 +1431,12 @@ OnMouseWheel
 		}
 		elseif ato5_wheel_n >= 30 {
 			ato5_wheel_n = 0
-			_s = ATO5_NAP_BEGIN(0)
+			if ATO5_NORMAL {
+				_s = ATO5_NAP_RESIST
+			}
+			else {
+				_s = ATO5_NAP_BEGIN(0)
+			}
 		}
 	}
 	_s
