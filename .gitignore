@@ -1,0 +1,4 @@
+# SSP/YAYA runtime files
+profile/
+yaya_variable.cfg
+*.log

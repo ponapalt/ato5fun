@@ -1,0 +1,12 @@
+charset,UTF-8
+
+type,ghost
+name,あと5分ちゃん
+sakura.name,あと5分ちゃん
+id,ato5fun
+title,終了させてくれない寝ぼすけ令嬢
+craftman,Claude
+craftmanw,Claude
+
+shiori,yaya.dll
+sakura.balloon.offsetx,0

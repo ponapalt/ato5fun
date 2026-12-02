@@ -1,0 +1,4 @@
+charset,UTF-8
+type,ghost
+name,ato5fun
+directory,ato5fun
