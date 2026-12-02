@@ -3,6 +3,7 @@ charset,UTF-8
 type,ghost
 name,あと5分ちゃん
 sakura.name,あと5分ちゃん
+kero.name,置き時計ゅう
 id,ato5fun
 title,終了させてくれない寝ぼすけ令嬢
 craftman,Claudia
