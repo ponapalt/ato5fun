@@ -18,6 +18,8 @@
 # runtime data
 profile/
 yaya_variable.cfg
+ato5.db
+ato5.db-*
 
 # files for developing the ghost with ukagaka-developer (not shipped in the nar or in network updates)
 /AGENTS.md

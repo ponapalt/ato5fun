@@ -34,12 +34,17 @@
 
 | ファイル | 主な中身 |
 |---|---|
-| `ghost/master/main.dic` | すべて。起動（`OnFirstBoot` `OnBoot` `OnGhostChanged` `OnGhostCalled` `OnVanished`。共通処理は `ATO5_BOOT`、あいさつは `ATO5_GREETING`）、切り替え（`OnGhostChanging`）、ほかのゴースト（`OnOtherGhost*`）、5分後の返事（`OnAITalk` `OnCommunicate` `OnFileDrop2`）、消滅（`OnVanish*`）、OS の様子（`OnSessionLock/Unlock` `OnSysSuspend/Resume` `OnBattery*` `OnScreenSaverEnd` `OnWindowState*`）、更新・インストール（`OnUpdate*` `OnInstall*`）、終了の引き延ばし（`OnClose` `OnCloseAll`、`ATO5_FAREWELL`）、二度寝（`ATO5_NAP_*`）、マウスとキー（`OnMouseDoubleClick` `OnMouseMove` `OnMouseWheel` `OnMouseDrag*` `OnKeyPress`）、毎秒の状態機械（`OnSecondChange`）、時報（`OnHourTimeSignal`、`ATO5_SNOOZE`）、トーク（`ATO5_TALK` など）、右クリックメニューの見た目（`OnMouseDown` が押されたキャラを `ato5_menu_scope` に覚え、`On_menu.*` が `ATO5_MENU_FILE` / `ATO5_MENU_COLOR` で \0 用と \1 用を返し分ける。配置とフォントは `ghost/master/descript.txt`） |
+| `ghost/master/main.dic` | すべて。起動（`OnFirstBoot` `OnBoot` `OnGhostChanged` `OnGhostCalled` `OnVanished`。共通処理は `ATO5_BOOT`、あいさつは `ATO5_GREETING`）、切り替え（`OnGhostChanging`）、ほかのゴースト（`OnOtherGhost*`）、5分後の返事（`OnAITalk` `OnCommunicate` `OnFileDrop2`）、消滅（`OnVanish*`）、OS の様子（`OnSessionLock/Unlock` `OnSysSuspend/Resume` `OnBattery*` `OnScreenSaverEnd` `OnWindowState*`）、更新・インストール（`OnUpdate*` `OnInstall*`）、終了の引き延ばし（`OnClose` `OnCloseAll`、`ATO5_FAREWELL`）、二度寝（`ATO5_NAP_*`）、マウスとキー（`OnMouseDoubleClick` `OnMouseMove` `OnMouseWheel` `OnMouseDrag*` `OnKeyPress`）、毎秒の状態機械（`OnSecondChange`）、時報（`OnHourTimeSignal`、`ATO5_SNOOZE`）、トーク（`ATO5_TALK` など）、右クリックメニューの見た目（`OnMouseDown` が押されたキャラを `ato5_menu_scope` に覚え、`On_menu.*` が `ATO5_MENU_FILE` / `ATO5_MENU_COLOR` で \0 用と \1 用を返し分ける。配置とフォントは `ghost/master/descript.txt`）。記録帳（`ATO5_DB`、借金帳 `ATO5_DEBT_*`、いつものお帰り `ATO5_HABIT_*`）、トレイのアイコン（`ATO5_TRAY`）、Windows Update（`OnOSUpdateInfo`、`ATO5_OS_*`）はファイルの末尾 |
 
 新しいイベントに反応させるときに書く場所: `main.dic`。関数・変数は `ATO5_` / `ato5_` で始める。状態変数は起動のたびに `ATO5_INIT` で初期化する（新しい状態変数もここに足す）。起動の入口（`OnBoot` など）は、どれも `ATO5_BOOT` を通す（通さないと、前回の `ato5_close_until` などが残って、起動直後に自分で終了してしまう）。
 
-- 起動をまたいで残す値は INIT で消さない: 記録 `ato5_rec_*`（`ATO5_REC_INIT` が型を整える）、切り替え先 `ato5_left_at` / `ato5_left_to`（表示名）/ `ato5_left_ghost`（ゴースト名。戻ってきたときの照合用）、最後に自分で終了した時刻 `ato5_last_bye_at`。起動の入口では、`ATO5_BOOT` を呼ぶ前に読み出す。
-- 「5分後に」の予定（`ato5_*_at`）は `OnSecondChange` の elseif の連鎖で発火させる（寝ている間と終了待ちの間は発火しない）。新しく足したら `ATO5_SHIFT`（スリープから戻ったときに後ろへずらす）にも足す。
+- 起動をまたいで残す値は INIT で消さない: 記録 `ato5_rec_*`（`ATO5_REC_INIT` が型を整える）、Windows Update の履歴 `ato5_os_*`、切り替え先 `ato5_left_at` / `ato5_left_to`（表示名）/ `ato5_left_ghost`（ゴースト名。戻ってきたときの照合用）、最後に自分で終了した時刻 `ato5_last_bye_at`。起動の入口では、`ATO5_BOOT` を呼ぶ前に読み出す。
+- 「5分後に」の予定（`ato5_*_at`）は `OnSecondChange` の elseif の連鎖で発火させる（寝ている間と終了待ちの間は発火しない）。新しく足したら `ATO5_SHIFT`（スリープから戻ったときに後ろへずらす）にも足す。例外は、いつものお帰りの5分前 `ato5_habit_time`。実際の時刻に結びついた予定なので、ずらさない（名前も `_at` で終えない）。10分以上過ぎてから発火の番が来たら、黙って捨てる。
+- Windows Update の履歴（`ato5_os_n` `ato5_os_fail` `ato5_os_exec`）は起動をまたいで残し、`ATO5_REC_INIT` で型を整える。起動直後の `OnOSUpdateInfo` は NOTIFY で、`ATO5_BOOT` より先に来ることがあるため、`ATO5_INIT` では消さない。GET で来たときだけ話す（`REQ.COMMAND`）。更新の名前（タイトル）は覚えない。
+- 記録帳は SQLite の `ghost/master/ato5.db`（YAYA 6 の `SQLOPEN` など。`.gitignore` と `.narignore` で外している）。触るときは必ず `ATO5_DB` を通す（開いていなければ開き、表を作る。開けなければ 0 を返すので、その機能は黙って休む）。パスは `ATO5_DB_PATH` の 1 か所だけにする（書き方が違うと別の接続になる）。値は必ず `?` のパラメータで渡す。表は 2 つ: `ledger(at, kind, sec)`（借金帳。先延ばしにした秒数。`ATO5_DEBT_ADD` で付ける）と `quit(at, daytype, minute)`（終了を頼まれた時刻。`minute` は朝4時からの分、`daytype` は 1 が土日）。名前、ファイル名、書かれた言葉は入れない。毎秒の処理からは読まない（予測し直すのは、起動のときと、朝4時をまたいだとき）。
+- 新しく「あと5分」で先延ばしにする仕組みを足したら、`ATO5_DEBT_ADD` で借金帳にも付ける（種類の名前は `ATO5_DEBT_ADD` のコメント）。
+- タスクトレイのアイコン（`\![set,tasktrayicon]`）は、`ato5_close_until` と `ato5_nap_until` が変わったところで、トークの末尾に `ATO5_TRAY` を付けて直す。毎秒は返さない（話している吹き出しを消してしまう）。ツールチップのテキストにカンマを入れない。画像は `ghost/master/icon/`（`devtools/icon/make-icon.ps1` が作る。`descript.txt` の `icon` と `icon.minimize` も同じ画像）。
+- YAYA で、値を使わない関数の呼び出しを文として書くときは `void` を付ける（付けないと、戻り値がトークの候補になる）。
 - ユーザーの入力、ファイル名、ほかのゴーストの名前など、外から来た文字列は必ず `ATO5_SAFE` を通してからトークに入れる（`\` がタグに、`%` が環境変数にならないようにする）。
 - 相手のゴーストの見分けは `ATO5_WHO`（claudia / emily / self / other）。
 - `OnGhostChanging` の Reference0 は切り替え先の本体側の名前、Reference2 は切り替え先のゴースト名（SSP 2.9.41 で確認）。
@@ -105,7 +110,7 @@
 
 ## 独自のルール
 
-- 嫌ゴでも、readme の「安全について」を守る: ファイルの削除・書き換え、ネットワーク通信、音の再生、点滅などの激しい演出はしない。ウィンドウはゆっくり動かすだけ。シェルのアニメーションも 1 コマ 0.9 秒程度のゆっくりしたものにする。
+- 嫌ゴでも、readme の「安全について」を守る: ユーザーのファイルの削除・書き換え、ネットワーク通信、音の再生、点滅などの激しい演出はしない。ゴーストが書き込むのは `ghost/master/` の変数ファイルと記録帳 `ato5.db` だけ。書き込むものを増やしたら、readme の「安全について」も直す。ウィンドウはゆっくり動かすだけ。シェルのアニメーションも 1 コマ 0.9 秒程度のゆっくりしたものにする。
 - 終了の引き延ばしは、何もしなければ必ず終わること、SSP の強制終了でいつでも止められること、OS のシャットダウン時は引き止めないことを守る（`OnCloseAll` も `OnClose` と同じ扱い）。
 - ゴーストの切り替えとアンインストール（消滅）は引き止めない。嫌味は言ってよいが、`\w` を積んで実質的に拒むことや、`\-` を入れることはしない。
 - ドロップされたファイルは開かない・読まない（名前だけ使う）。nar と zip には反応せず、SSP のインストールに任せる。

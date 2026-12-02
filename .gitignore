@@ -1,6 +1,9 @@
 # SSP/YAYA runtime files
 profile/
 yaya_variable.cfg
+# the record book of ato5fun (SQLite) and its temporary files
+ato5.db
+ato5.db-*
 *.log
 
 # network update files and build output (made by GitHub Actions)

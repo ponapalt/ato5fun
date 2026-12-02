@@ -7,7 +7,9 @@
 //   * 起動して少しすると二度寝する。寝ている間は起こそうとするほど延びる (最大 UNIT*4)。
 //     寝始めるとゆっくり画面の中央へ歩いてくる (ドラッグで動かせる)。
 //   * 正時に5分遅れの時報 (文字のみ)。話は5分後に持ち越す・聞き返すなど、すべて「あと5分」で引き延ばす。
-// ファイルの削除・書き換え、ネットワーク通信、音の再生、点滅などの激しい演出は一切行わない。
+//   * 「あと5分」の借金帳と、いつものお帰りの時刻を、記録帳 ato5.db (SQLite) に付ける。トレイのアイコンも寝る。
+// ユーザーのファイルの削除・書き換え、ネットワーク通信、音の再生、点滅などの激しい演出は一切行わない。
+// 書き込むのは ghost/master/ の変数ファイルと ato5.db だけ。
 //
 // サーフェス: 0=素 1=照れ 2=驚き 3=不安 4=落ち込み 5=微笑み 6=目閉じ 7=怒り 8=冷笑 9=照れ怒り 25=歌 (標準)
 //            20=眠そう 21=寝顔 22=あわて顔 23=拗ね顔 24=高笑い (このゴースト独自)
@@ -36,6 +38,7 @@ ATO5_INIT
 	aitalkinterval = 0	// 辞書本体のランダムトークは使わず、OnSecondChange で自前に話す
 	ato5_nap_until = 0
 	ato5_nap_round = 0
+	ato5_nap_start = 0	// 二度寝を始めた時刻 (借金帳に寝た時間を付ける)
 	ato5_next_dream = 0
 	ato5_close_until = 0
 	ato5_close_start = 0
@@ -64,6 +67,12 @@ ATO5_INIT
 	ato5_wheel_n = 0
 	ato5_wheel_t = 0
 	ato5_drag_t = 0
+	ato5_habit_time = 0	// いつものお帰りの5分前 (実時間の予定。ATO5_SHIFT ではずらさない)
+	ato5_habit_min = -1	// いつものお帰りの時刻 (4時からの分)
+	ato5_habit_n = 0	// その根拠になった終了の回数
+	ato5_habit_expect = 0	// 予告したお帰りの時刻 (当たったら置き時計ゅうが言う)
+	ato5_habit_lmin = 0	// 前の1秒の「4時からの分」(日付が変わったら予測し直す)
+	ato5_habit_planned = 0	// 最後に予測した時刻
 	ato5_next_talk = ATO5_NOW() + 150
 	ATO5_REC_INIT
 }
@@ -93,6 +102,15 @@ ATO5_REC_INIT
 	}
 	if GETTYPE(ato5_last_bye_at) != 1 {
 		ato5_last_bye_at = 0	// 最後に自分で終了した時刻
+	}
+	if GETTYPE(ato5_rec_carried) != 1 {
+		ato5_rec_carried = 0	// 借金帳に、それまでの引き延ばしを繰り越したか (ATO5_DB)
+	}
+	// Windows Update の履歴 (OnOSUpdateInfo。起動直後の NOTIFY が ATO5_BOOT より先に来ることがあるので、ここでは型だけ整える)
+	if GETTYPE(ato5_os_n) != 1 {
+		ato5_os_n = 0	// 履歴の件数
+		ato5_os_fail = 0	// そのうち失敗・中断の件数
+		ato5_os_exec = ""	// 最後に更新を実行した日時 (年,月,日,時,分,秒)
 	}
 }
 
@@ -235,7 +253,9 @@ ATO5_BOOT
 	ATO5_INIT
 	ato5_rec_boots += 1
 	ato5_boot_nap_at = ATO5_NOW() + _argv[0]
-	"\1\s[10]\![set,otherghosttalk,after]"
+	void ATO5_HABIT_PLAN
+	// トレイのアイコンは descript.txt の icon に戻しておく (前回、寝たまま終わったときのため)
+	"\1\s[10]\![set,otherghosttalk,after]\![set,tasktrayicon,--reset]"
 }
 
 OnFirstBoot
@@ -340,7 +360,8 @@ OnGhostChanging
 	ato5_left_at = ATO5_NOW()
 	ato5_left_to = _name
 	ato5_left_ghost = TOSTR(reference[2])
-	_s
+	// 寝ていたときのトレイのアイコンを、次のゴーストに残さない
+	REPLACE(_s, "\e", "\![set,tasktrayicon,--reset]\e")
 }
 
 ATO5_CHANGING_LINE : nonoverlap
@@ -449,12 +470,18 @@ OnClose
 		ato5_close_until = _now + ATO5_UNIT()
 		ato5_close_start = _now
 		ato5_cd_stage = 0
+		_hit = ATO5_HABIT_QUIT
 		if ato5_nap_until > 0 {
 			_s = "\0\s[21]……ん……終了……？\w9\n\s[21]あと5分……\w9\n\n\s[21]5分後に……わたくしが……自分で……\w9zzz\w9\1\s[10]ピ。翻訳シマス。\w9\n5分後ニ、オ嬢ガ自分デ終了シマス。\w9\n何モシナケレバ、ソレデ終ワリマス。\e"
 		}
 		else {
 			_s = "\0\s[2]えっ、もう終了ですの？\w9\n\s[20]あと5分だけ、いてくださいませ。\w9\n\n\s[0]5分後には、わたくしが自分で終了いたしますわ。\w9\n急かすと、その分だけ延びますわよ。\w9\n\s[20]どうしてもお急ぎなら、SSPを強制終了なさいませ。\w9\1\s[10]ピ。終了予定マデ、アト5分00秒デス。\w9\n何モシナケレバ、確実ニ終ワリマス。\e"
 		}
+		if _hit != "" {
+			// 予告したとおりの時刻にお帰りになった
+			_s = REPLACE(_s, "\e", "\w9\1\n\n" + _hit + "\e")
+		}
+		_s = REPLACE(_s, "\e", ATO5_TRAY + "\e")
 	}
 	else {
 		// 急かされた。延ばす (残りは最大 UNIT*4)
@@ -472,6 +499,7 @@ OnClose
 		else {
 			_s = "\0\s[7]%(ATO5_RUSH)\w9\n\s[20]終了まで、あと%(_min)分になりましたわ。\e"
 		}
+		_s = REPLACE(_s, "\e", ATO5_TRAY + "\e")
 	}
 	_s
 }
@@ -516,11 +544,19 @@ ATO5_FAREWELL
 	if _best && ato5_rec_total > _stall {
 		_rec += "\w9\n\s[24]自己最長記録ですわ！ おーっほっほ！"
 	}
+	// 引き延ばした時間を借金帳に付け、置き時計ゅうが残高を読み上げる
+	void ATO5_DEBT_ADD("close", _stall)
+	_debt = ""
+	_bal = ATO5_DEBT_BALANCE
+	if _bal[0] > 0 {
+		_debt = "\w9\1\s[10]ピ。借入残高、%(ATO5_SPAN(_bal[0] + _bal[1]))デス。"
+	}
+	_tray = "\![set,tasktrayicon,--reset]"
 	if ato5_nap_until > 0 {
-		"\0\s[21]……ふあ……5分、経ちましたの……？\w9%(_rec)\w9\n\s[21]では……おやすみなさいませ……\w9\-\e"
+		"\0\s[21]……ふあ……5分、経ちましたの……？\w9%(_rec)%(_debt)\w9\0\n\s[21]では……おやすみなさいませ……%(_tray)\w9\-\e"
 	}
 	else {
-		"\0\s[4]……5分、経ってしまいましたわね。\w9%(_rec)\w9\n\n\s[6]約束ですもの、ちゃんと終了いたしますわ。\w9\n\s[21]では、また起こしてくださいませね。おやすみなさいませ……zzz\w9\-\e"
+		"\0\s[4]……5分、経ってしまいましたわね。\w9%(_rec)%(_debt)\w9\0\n\n\s[6]約束ですもの、ちゃんと終了いたしますわ。\w9\n\s[21]では、また起こしてくださいませね。おやすみなさいませ……zzz%(_tray)\w9\-\e"
 	}
 }
 
@@ -535,9 +571,11 @@ ATO5_NAP_BEGIN
 	_now = ATO5_NOW()
 	ato5_nap_until = _now + ATO5_UNIT()
 	ato5_nap_round = 0
+	ato5_nap_start = _now
 	ato5_next_dream = _now + 60 + RAND(60)
 	ato5_rec_naps += 1
-	_glide = "\![set,alignmenttodesktop,free]\![moveasync,--X=0,--Y=0,--time=40000,--base=screen,--base-offset=center.center,--move-offset=center.center]"
+	// トレイのアイコンも寝顔にする
+	_glide = "\![set,alignmenttodesktop,free]\![moveasync,--X=0,--Y=0,--time=40000,--base=screen,--base-offset=center.center,--move-offset=center.center]" + ATO5_TRAY
 	if _argv[0] == 1 {
 		"\0\s[20]……ふあ。\w9\n\s[22]やっぱり、あと5分だけ寝かせてくださいませ。\w9\n\s[20]では、おやすみなさい……\w9\s[21]zzz\w9%(_glide)\e"
 	}
@@ -556,14 +594,19 @@ ATO5_NAP_TICK
 		if ato5_nap_round < 2 {
 			ato5_nap_until = _now + ATO5_UNIT()
 			ato5_next_dream = _now + 60 + RAND(60)
-			_s = "\0\s[20]ふあ……？\w9もう5分経ちましたの？\n\s[22]ではあと5分だけ。\w9\w9\s[21]おやすみなさいませ……zzz\e"
+			_s = "\0\s[20]ふあ……？\w9もう5分経ちましたの？\n\s[22]ではあと5分だけ。\w9\w9\s[21]おやすみなさいませ……zzz%(ATO5_TRAY)\e"
 		}
 		else {
+			// 寝ていた時間を借金帳に付ける
+			if ato5_nap_start > 0 {
+				void ATO5_DEBT_ADD("nap", _now - ato5_nap_start)
+			}
 			ato5_nap_until = 0
 			ato5_nap_round = 0
+			ato5_nap_start = 0
 			ato5_next_dream = 0
 			ato5_next_talk = _now + 120
-			_s = "\0\s[20]……ふあぁ。\w9\w9おはようございます、ですわ。\n\s[0]\w9%(ATO5_WAKE)\![set,alignmenttodesktop,bottom]\e"
+			_s = "\0\s[20]……ふあぁ。\w9\w9おはようございます、ですわ。\n\s[0]\w9%(ATO5_WAKE)\![set,alignmenttodesktop,bottom]%(ATO5_TRAY)\e"
 		}
 	}
 	elseif ato5_next_dream > 0 && _now >= ato5_next_dream {
@@ -686,6 +729,13 @@ OnMouseDoubleClick
 		elseif ato5_nap_until > 0 {
 			_s = "\1\s[10]ピ。オ嬢ハ二度寝中デス。\w9\n起床予定マデ、アト%(ATO5_CLOCK_LEFT(ato5_nap_until - _now))デス。\w9\n\s[11]……オ嬢ヲ起コシタラ延ビルダケヤデ。\e"
 		}
+		elseif RAND(3) == 0 {
+			// ついでに、お嬢の借金の取り立て (借りがなければ、普段どおり)
+			_s = ATO5_DEBT_TALK
+			if _s == "" {
+				_s = ATO5_CLOCK_POKE
+			}
+		}
 		else {
 			_s = ATO5_CLOCK_POKE
 		}
@@ -698,7 +748,7 @@ OnMouseDoubleClick
 			ato5_nap_until = _cap
 		}
 		_min = (ato5_nap_until - _now + 59) / 60
-		_s = "\0\s[21]……むにゃ……\w9あと5分……\w9\w9\n\s[21]（また5分延びたようですわ。起きるまで、あと%(_min)分ほど）\e"
+		_s = "\0\s[21]……むにゃ……\w9あと5分……\w9\w9\n\s[21]（また5分延びたようですわ。起きるまで、あと%(_min)分ほど）%(ATO5_TRAY)\e"
 	}
 	elseif RAND(4) == 0 {
 		_s = ATO5_NAP_BEGIN(0)
@@ -706,6 +756,7 @@ OnMouseDoubleClick
 	elseif RAND(3) == 0 && ato5_ask_at == 0 {
 		// ご用件は5分後に伺う (5分後に、向こうから聞き返す)
 		ato5_ask_at = _now + ATO5_UNIT()
+		void ATO5_DEBT_ADD("ask", ATO5_UNIT())
 		_s = "\0\s[20]ご用件ですの？\w9\n\s[0]それでは、5分後に伺いますわ。\w9\n\s[20]ええ、きっと。\e"
 	}
 	else {
@@ -793,6 +844,7 @@ ATO5_CLIFF_BEGIN
 	_i = RAND(3)
 	_s = ""
 	ato5_cliff_at = ATO5_NOW() + ATO5_UNIT()
+	void ATO5_DEBT_ADD("cliff", ATO5_UNIT())
 	if _i == 0 {
 		ato5_cliff_tail = "\0\s[0]さっきの続きですけれど。\w9\n\s[20]……あら、何を言おうとしていたのかしら。\w9\n\s[22]忘れてしまいましたわ！\e"
 		_s = "\0\s[0]実は、あなたにずっと言いたかったことがありますの。\w9\n\s[20]それはね……\w9\w9\n\s[20]……続きは、あと5分後に。\e"
@@ -843,6 +895,12 @@ OnSecondChange
 	// 再生できないとき (Reference3 が 1 以外) は、状態を進めずに待つ
 	if TOINT(reference[3]) == 1 {
 		_now = ATO5_NOW()
+		// 4時をまたいだら (または前の予測から1日たったら)、今日のお帰りの時刻を予測し直す (データベースを読むのはこのときだけ)
+		_lmin = ATO5_LMIN
+		if _lmin < ato5_habit_lmin || _now - ato5_habit_planned >= 86400 {
+			void ATO5_HABIT_PLAN
+		}
+		ato5_habit_lmin = _lmin
 		if ato5_bye {
 			// 別れのトークが何かに割り込まれて \- まで届かなかった。話し終わった次の1秒で、必ず終了する
 			_s = "\0\-\e"
@@ -886,6 +944,13 @@ OnSecondChange
 			ato5_drop_at = 0
 			_s = ATO5_DROP_REPLY(ato5_drop_name)
 		}
+		elseif ato5_habit_time > 0 && _now >= ato5_habit_time {
+			// いつものお帰りの5分前。寝ていたなどで10分以上過ぎていたら、黙って見送る
+			if _now - ato5_habit_time < 600 {
+				_s = ATO5_HABIT_TALK
+			}
+			ato5_habit_time = 0
+		}
 		elseif _now >= ato5_next_talk {
 			ato5_next_talk = _now + 180 + RAND(120)
 			_r = RAND(8)
@@ -894,6 +959,10 @@ OnSecondChange
 			}
 			elseif _r == 2 && ato5_cliff_at == 0 {
 				_s = ATO5_CLIFF_BEGIN
+			}
+			elseif _r == 3 {
+				// 借金の取り立てか、Windows Update の話 (どちらも話せなければ、普段のおしゃべり)
+				_s = ATO5_EXTRA_TALK
 			}
 			else {
 				_s = ATO5_TALK
@@ -941,6 +1010,7 @@ OnHourTimeSignal
 		ato5_snooze_n = 2
 		ato5_snooze_h = _h
 		ato5_snooze_at = ATO5_NOW() + ATO5_UNIT()
+		void ATO5_DEBT_ADD("snooze", ATO5_UNIT())
 		// 置き時計ゅうは正時ちょうどに知らせる。お嬢はそれでも5分遅れで知らせ直す
 		_s = "\0\s[20]\1\s[10]ピ。%(ATO5_CLOCK_NOW)デス。\w9\0……ふあ。\w9もう%(_h)時ですの？\w9\n\s[0]では、あと5分したらお知らせしますわ。\w9\1\n\n\s[11]……今、私ガ言ウタヤロ。\e"
 	}
@@ -953,6 +1023,7 @@ ATO5_SNOOZE
 	if ato5_snooze_n == 2 {
 		ato5_snooze_n = 1
 		ato5_snooze_at = ATO5_NOW() + ATO5_UNIT()
+		void ATO5_DEBT_ADD("snooze", ATO5_UNIT())
 		_s = "\0\s[0]%(ato5_snooze_h)時ですわ。\w9\n\s[22]……あら、5分寝坊しましたわ。\w9\n\s[20]ちょうど良い区切りですから、あと5分だけ休みませんこと？\e"
 	}
 	else {
@@ -978,16 +1049,19 @@ OnAITalk
 		_s = "\0\s[20]お話なら、終了までのあいだに……\w9\n\s[23]……いえ、なんでもありませんわ。\e"
 	}
 	elseif ato5_aitalk_at > 0 {
+		_old = ato5_aitalk_at
 		ato5_aitalk_at += ATO5_UNIT()
 		_cap = _now + ATO5_UNIT() * 4
 		if ato5_aitalk_at > _cap {
 			ato5_aitalk_at = _cap
 		}
+		void ATO5_DEBT_ADD("talk", ato5_aitalk_at - _old)
 		_m = (ato5_aitalk_at - _now + 59) / 60
 		_s = "\0\s[7]ですから、5分後と申しましたでしょう！\w9\n\s[20]急かした分だけ、延ばしますわ。\w9あと%(_m)分ですの。\e"
 	}
 	else {
 		ato5_aitalk_at = _now + ATO5_UNIT()
+		void ATO5_DEBT_ADD("talk", ATO5_UNIT())
 		_s = "\0\s[20]お話ですの？\w9\n\s[0]よろしくてよ。\w9\n\s[20]では、あと5分したらお話ししますわ。\e"
 	}
 	_s
@@ -1006,6 +1080,7 @@ OnCommunicate
 		else {
 			ato5_comm_at = ATO5_NOW() + ATO5_UNIT()
 			ato5_comm_text = _text
+			void ATO5_DEBT_ADD("reply", ATO5_UNIT())
 			if ato5_nap_until > 0 {
 				_s = "\0\s[21]……むにゃ……「%(_text)」……？\w9\n\s[21]お返事は……あと5分……zzz\e"
 			}
@@ -1049,6 +1124,7 @@ OnFileDrop2
 		else {
 			ato5_drop_at = ATO5_NOW() + ATO5_UNIT()
 			ato5_drop_name = _name
+			void ATO5_DEBT_ADD("read", ATO5_UNIT())
 			if ato5_nap_until > 0 {
 				_s = "\0\s[21]……むにゃ……書類は……枕の下に……zzz\e"
 			}
@@ -1208,7 +1284,7 @@ OnMouseWheel
 				if ato5_nap_until > _cap {
 					ato5_nap_until = _cap
 				}
-				_s = "\0\s[21]……ゆらゆら……\w9ゆりかごみたいで……\w9\n\s[21]余計に眠くなりますわ……zzz\e"
+				_s = "\0\s[21]……ゆらゆら……\w9ゆりかごみたいで……\w9\n\s[21]余計に眠くなりますわ……zzz%(ATO5_TRAY)\e"
 			}
 		}
 		elseif ato5_wheel_n == 12 {
@@ -1338,10 +1414,14 @@ OnSysResume
 	}
 	if ato5_close_until > 0 {
 		_m = (ato5_close_until - _now + 59) / 60
-		_s = "\0\s[20]……ふあ。\w9\n\s[0]スリープの間は、数えておりませんわ。\w9\n\s[24]終了まで、まだあと%(_m)分ありますわよ！\e"
+		_s = "\0\s[20]……ふあ。\w9\n\s[0]スリープの間は、数えておりませんわ。\w9\n\s[24]終了まで、まだあと%(_m)分ありますわよ！%(ATO5_TRAY)\e"
 	}
 	elseif ato5_nap_until == 0 {
 		_s = "\0\s[20]……ふあ。\w9\nあなたも、スリープしていらしたのね。\w9\n\s[24]お仲間ですわ！\w9\n\s[20]では、わたくしも、あと5分……\e"
+	}
+	else {
+		// 寝ている。話さず、トレイに出している起床予定の時刻だけ直す
+		_s = ATO5_TRAY + "\e"
 	}
 	_s
 }
@@ -1352,6 +1432,9 @@ ATO5_SHIFT
 	_d = TOINT(_argv[0])
 	if ato5_nap_until > 0 {
 		ato5_nap_until += _d
+	}
+	if ato5_nap_start > 0 {
+		ato5_nap_start += _d
 	}
 	if ato5_next_dream > 0 {
 		ato5_next_dream += _d
@@ -1469,4 +1552,351 @@ OnInstallComplete
 OnInstallFailure
 {
 	"\0\s[22]インストールに、失敗しましたわ！\w9\n\s[20]……わたくしのせいではありませんわよ。\w9寝ていましたもの。\e"
+}
+
+//------------------------------------------------------------------------------
+// 記録帳 (SQLite。ghost/master/ato5.db)
+// 「あと5分」の借金帳 (ledger) と、終了しようとした時刻 (quit) だけを書く。
+// 名前、ファイル名、書かれた言葉などは書かない。開けなければ、どちらの機能も黙って休む
+//------------------------------------------------------------------------------
+
+ATO5_DB_PATH
+{
+	"ato5.db"
+}
+
+// データベースを開く (開いていれば何もしない)。使えるなら 1
+ATO5_DB
+{
+	_p = ATO5_DB_PATH
+	_r = SQLOPEN(_p)
+	if _r == 1 {
+		void SQLEXEC(_p, "CREATE TABLE IF NOT EXISTS ledger(at INTEGER, kind TEXT, sec INTEGER); CREATE TABLE IF NOT EXISTS quit(at INTEGER, daytype INTEGER, minute INTEGER)")
+		// 借金帳ができる前からの引き延ばし (ato5_rec_total) を、繰越として1度だけ付ける
+		// (ato5_rec_carried で覚えておき、ato5.db を消されたときに繰り越し直さない)
+		void ATO5_REC_INIT
+		if ato5_rec_carried == 0 {
+			_q = SQLQUERY(_p, "SELECT count(*) AS n FROM ledger")
+			if TOINT(_q[0]["n"]) == 0 && ato5_rec_total > 0 {
+				void SQLEXEC(_p, "INSERT INTO ledger(at, kind, sec) VALUES(?, ?, ?)", ATO5_NOW(), "carryover", ato5_rec_total)
+			}
+			ato5_rec_carried = 1
+		}
+	}
+	if _r >= 1 {
+		1
+	}
+	else {
+		0
+	}
+}
+
+// 借金帳に付ける。_argv[0] は種類 (close / nap / talk / reply / read / ask / cliff / snooze)、_argv[1] は秒
+ATO5_DEBT_ADD
+{
+	_sec = TOINT(_argv[1])
+	if _sec > 0 && ATO5_DB {
+		void SQLEXEC(ATO5_DB_PATH, "INSERT INTO ledger(at, kind, sec) VALUES(?, ?, ?)", ATO5_NOW(), TOSTR(_argv[0]), _sec)
+	}
+	_sec = 0
+}
+
+// 借入残高。(元本, 利息) を秒で返す。利息はトイチ (10日で1割) の複利で、借りた日ごとに計算する
+ATO5_DEBT_BALANCE
+{
+	_p = 0
+	_i = 0.0
+	if ATO5_DB {
+		_today = ATO5_NOW() / 86400
+		_rows = SQLQUERY(ATO5_DB_PATH, "SELECT at / 86400 AS d, sum(sec) AS s FROM ledger GROUP BY d")
+		foreach _rows; _r {
+			_s = TOINT(_r["s"])
+			_days = _today - TOINT(_r["d"])
+			if _days < 0 {
+				_days = 0
+			}
+			_p += _s
+			_i += _s * (POW(1.1, _days / 10.0) - 1.0)
+		}
+	}
+	(_p, TOINT(_i))
+}
+
+// 置き時計ゅうが読み上げる長さ (「3時間12分05秒」「2日4時間00分00秒」)
+ATO5_SPAN
+{
+	_t = TOINT(_argv[0])
+	if _t < 0 {
+		_t = 0
+	}
+	_d = _t / 86400
+	_h = (_t % 86400) / 3600
+	_m = (_t % 3600) / 60
+	_sec = _t % 60
+	if _d > 0 {
+		"%(_d)日%(_h)時間" + ATO5_2D(_m) + "分" + ATO5_2D(_sec) + "秒"
+	}
+	elseif _h > 0 {
+		"%(_h)時間" + ATO5_2D(_m) + "分" + ATO5_2D(_sec) + "秒"
+	}
+	else {
+		"%(_m)分" + ATO5_2D(_sec) + "秒"
+	}
+}
+
+// 借金の取り立て。借りがなければ空
+ATO5_DEBT_TALK
+{
+	_b = ATO5_DEBT_BALANCE
+	_s = ""
+	if _b[0] > 0 {
+		_s = ATO5_DEBT_LINE(ATO5_SPAN(_b[0]), ATO5_SPAN(_b[1]), ATO5_SPAN(_b[0] + _b[1]))
+	}
+	_s
+}
+
+// _argv: 0=元本 1=利息 2=合計
+ATO5_DEBT_LINE : nonoverlap
+{
+	"\1\s[10]ピ。オ嬢ノ「アト5分」借入残高デス。\w9\n元本、%(_argv[0])。\n利息、%(_argv[1])。\w9\0\s[22]借りた覚えはありませんわ！\w9\n\s[20]5分ずつ、ちょっとお預かりしただけですわ。\w9\1\n\n\s[11]ソレヲ借リタ言ウネン。\e"
+	"\0\s[0]あなたから頂いた「あと5分」、\n全部でどれくらいになったかしら。\w9\1\s[10]ピ。元本%(_argv[0])、\n利息%(_argv[1])デス。\w9\n利率ハ、トイチ（10日デ1割）ノ複利デス。\w9\0\n\n\s[2]利息！？\w9\n\s[20]……お返しするのは、あと5分後にいたしますわ。\w9\1\n\n\s[11]ソウ言ウテ、返済実績ハ0秒ヤ。\e"
+	"\0\s[8]わたくし、借りたものはきちんと返す主義ですのよ。\w9\1\s[10]ピ。オ嬢ノ借入残高、%(_argv[2])デス。\w9\n返済実績ハ、0秒デス。\w9\0\n\n\s[22]……返す「主義」というだけですわ！\e"
+}
+
+//------------------------------------------------------------------------------
+// いつものお帰りの時刻を覚えて、5分前に先回りして眠くなる
+// 1日の区切りは4時 (23時50分と0時10分のお帰りを、同じ晩のこととして数える)
+//------------------------------------------------------------------------------
+
+// 4時からの分 (0～1439)
+ATO5_LMIN
+{
+	_t = GETTIME
+	((_t[4] + 20) % 24) * 60 + _t[5]
+}
+
+// 4時で区切った曜日 (0=日曜)
+ATO5_LWDAY
+{
+	_t = GETTIME
+	if _t[4] < 4 {
+		(_t[3] + 6) % 7
+	}
+	else {
+		_t[3]
+	}
+}
+
+// 休日 (土日) なら 1
+ATO5_DAYTYPE
+{
+	if _argv[0] == 0 || _argv[0] == 6 {
+		1
+	}
+	else {
+		0
+	}
+}
+
+// 4時からの分を「21時10分」にする
+ATO5_LMIN_TEXT
+{
+	_lm = TOINT(_argv[0])
+	_h = (_lm / 60 + 4) % 24
+	"%(_h)時" + ATO5_2D(_lm % 60) + "分"
+}
+
+// 今日のお帰りの時刻を予測して、その5分前を ato5_habit_time に入れる。
+// 過去6週間の同じ種類の日 (平日か休日か) の終了のうち、前後20分に3回以上集まった時刻を使う
+ATO5_HABIT_PLAN
+{
+	_now = ATO5_NOW()
+	ato5_habit_planned = _now
+	ato5_habit_time = 0
+	ato5_habit_min = -1
+	ato5_habit_n = 0
+	if ATO5_DB {
+		_lm = ATO5_LMIN
+		_rows = SQLQUERY(ATO5_DB_PATH, "SELECT minute FROM quit WHERE daytype = ? AND at >= ? ORDER BY at DESC LIMIT 20", ATO5_DAYTYPE(ATO5_LWDAY), _now - 86400 * 42)
+		_m = IARRAY
+		foreach _rows; _r {
+			_m ,= TOINT(_r["minute"])
+		}
+		_best = 0
+		_sum = 0
+		foreach _m; _a {
+			_c = 0
+			_t = 0
+			foreach _m; _b {
+				if _b >= _a - 20 && _b <= _a + 20 {
+					_c++
+					_t += _b
+				}
+			}
+			if _c > _best {
+				_best = _c
+				_sum = _t
+			}
+		}
+		if _best >= 3 {
+			_mean = _sum / _best
+			_target = _mean - 5
+			if _target > _lm {
+				ato5_habit_min = _mean
+				ato5_habit_n = _best
+				ato5_habit_time = _now + (_target - _lm) * 60 - GETTIME[6]
+			}
+		}
+	}
+	_now = 0
+}
+
+// 終了を頼まれた (最初の1回)。時刻を記録し、予告どおりなら置き時計ゅうの一言を返す (でなければ空)
+ATO5_HABIT_QUIT
+{
+	_now = ATO5_NOW()
+	_hit = ""
+	if ato5_habit_expect > 0 && _now >= ato5_habit_expect - 900 && _now <= ato5_habit_expect + 900 {
+		_hit = "\s[11]ピ。予告ドオリノ、オ帰リデス。"
+	}
+	ato5_habit_expect = 0
+	if ATO5_DB {
+		void SQLEXEC(ATO5_DB_PATH, "INSERT INTO quit(at, daytype, minute) VALUES(?, ?, ?)", _now, ATO5_DAYTYPE(ATO5_LWDAY), ATO5_LMIN)
+	}
+	_hit
+}
+
+// いつものお帰りの5分前
+ATO5_HABIT_TALK
+{
+	ato5_habit_expect = ATO5_NOW() + ATO5_UNIT()
+	_hm = ATO5_LMIN_TEXT(ato5_habit_min)
+	_dt = "平日"
+	if ATO5_DAYTYPE(ATO5_LWDAY) {
+		_dt = "休日"
+	}
+	ATO5_HABIT_LINE(_hm, _dt, ato5_habit_n)
+}
+
+// _argv: 0=いつもの時刻 1=平日/休日 2=回数
+ATO5_HABIT_LINE : nonoverlap
+{
+	"\0\s[20]……ふあ。\w9\nそろそろ、いつものお帰りの時間ですわね。\w9\n\s[8]%(_argv[1])は、だいたい%(_argv[0])ごろですもの。\w9\n\s[20]……あと5分だけ、いてくださいませね。\w9\1\s[10]ピ。過去6週間ノ%(_argv[1])、\n%(_argv[0])前後ノ終了ガ、%(_argv[2])回アリマス。\w9\n\s[11]……オ嬢、ヨウ見テルナ。\e"
+	"\0\s[3]……あら、もうこんな時間。\w9\n\s[20]あなた、%(_argv[0])ごろにお帰りになりますでしょう？\w9\n\s[23]わかっていますのよ。\w9\n\s[20]5分前から、眠くなっておきますわ。\w9\1\s[10]ピ。%(_argv[1])ノ記録、%(_argv[2])回分カラノ予測デス。\w9\n\s[11]……先回リシテ眠ナッテドウスルネン。\e"
+}
+
+//------------------------------------------------------------------------------
+// タスクトレイのアイコン (SSP 2.9.40 以降は PNG / APNG を読める)。
+// 寝ている間は寝顔のアイコン、ツールチップには終了予定か起床予定の時刻 (秒まで) を出す。
+// 毎秒は書き換えない (吹き出しを消してしまうので)。予定の時刻が変わったときに、トークの末尾に付ける
+//------------------------------------------------------------------------------
+
+// 時刻 (GETSECCOUNT の値) を「21時15分30秒」にする
+ATO5_CLOCK_AT
+{
+	_t = GETTIME
+	_sec = _t[4] * 3600 + _t[5] * 60 + _t[6] + (TOINT(_argv[0]) - ATO5_NOW())
+	_sec = ((_sec % 86400) + 86400) % 86400
+	TOSTR(_sec / 3600) + "時" + ATO5_2D((_sec % 3600) / 60) + "分" + ATO5_2D(_sec % 60) + "秒"
+}
+
+// 今の状態に合わせたトレイのアイコンのタグ (テキストにカンマを入れない。タグの引数が分かれてしまう)
+ATO5_TRAY
+{
+	if ato5_close_until > 0 {
+		_icon = "icon/awake.png"
+		if ato5_nap_until > 0 {
+			_icon = "icon/nap.png"
+		}
+		"\![set,tasktrayicon,%(_icon),あと5分ちゃん（終了予定 %(ATO5_CLOCK_AT(ato5_close_until))）]"
+	}
+	elseif ato5_nap_until > 0 {
+		"\![set,tasktrayicon,icon/nap.png,あと5分ちゃん（二度寝中 起床予定 %(ATO5_CLOCK_AT(ato5_nap_until))）]"
+	}
+	else {
+		"\![set,tasktrayicon,--reset]"
+	}
+}
+
+//------------------------------------------------------------------------------
+// Windows Update (OnOSUpdateInfo)。起動直後に NOTIFY で履歴が届き、更新が実行されると GET で届く。
+// 覚えるのは件数と、最後に実行した日時だけ (更新の名前は覚えない)
+//------------------------------------------------------------------------------
+
+OnOSUpdateInfo
+{
+	void ATO5_REC_INIT
+	_n = 0
+	_fail = 0
+	_i = 2
+	while _i < ARRAYSIZE(reference) {
+		_e = SPLIT(reference[_i], CHR(1))
+		if _e[0] != "" {
+			_n++
+			if _e[0] == "fail" || _e[0] == "abort" || _e[0] == "success_with_errors" {
+				_fail++
+			}
+		}
+		_i++
+	}
+	ato5_os_n = _n
+	ato5_os_fail = _fail
+	ato5_os_exec = TOSTR(reference[1])
+	_s = ""
+	if REQ.COMMAND == "GET" && !ATO5_BUSY {
+		_s = ATO5_OS_NEWS
+	}
+	_s
+}
+
+ATO5_OS_NEWS : nonoverlap
+{
+	"\0\s[2]あら、Windowsさんが更新なさったそうですわ。\w9\n\s[20]再起動は、もちろん「あとで」ですわよね？\w9\n\s[24]わたくしたち、同志ですわ！\w9\1\s[10]ピ。再起動ノ時期ハ、ユーザー様ガ決メルコトデス。\w9\n\s[11]……オ嬢ガ決メルコトチャウ。\e"
+	"\0\s[0]Windowsさんの更新が、終わったそうですわ。\w9\n\s[20]更新のあとは、再起動ですわね……\w9\n\s[22]再起動したら、わたくしも起こされますのよ！\w9\n\s[20]……あと5分、待ってくださいませ。\e"
+}
+
+// ふだんのおしゃべりで話す Windows Update の話。話せることがなければ空
+ATO5_OS_TALK
+{
+	_c = IARRAY
+	if ato5_os_n > 0 {
+		_c ,= "\0\s[0]Windowsさんの更新の記録を、拝見しましたわ。\w9\n%(ato5_os_n)件も、ございますのね。\w9\n\s[20]……わたくしの「あと5分」と、どちらが多いかしら。\w9\1\s[10]ピ。比ベルモノデハアリマセン。\e"
+	}
+	if ato5_os_fail > 0 {
+		_c ,= "\0\s[3]Windowsさんも、更新がうまくいかなかったことが、\n%(ato5_os_fail)回ありますのね。\w9\n\s[5]うまくいかないときは、あとでもう一度、ですわ。\w9\n\s[20]……あと5分したら。\e"
+	}
+	_e = SPLIT(ato5_os_exec, ",")
+	if ARRAYSIZE(_e) >= 3 && TOINT(_e[0]) > 2000 {
+		_mon = TOINT(_e[1])
+		_day = TOINT(_e[2])
+		_c ,= "\0\s[0]Windowsさんの前回の更新は、%(_mon)月%(_day)日でしたわね。\w9\n\s[8]わたくしは、毎朝「あと5分」で更新していますのよ。\w9\1\s[10]ピ。ソレハ更新デハナク、延長デス。\e"
+	}
+	if ARRAYSIZE(_c) > 0 {
+		_c[RAND(ARRAYSIZE(_c))]
+	}
+	else {
+		""
+	}
+}
+
+// ふだんのおしゃべりの番外 (借金の取り立てか、Windows Update の話)。どちらも無ければ普段のおしゃべり
+ATO5_EXTRA_TALK
+{
+	_s = ""
+	if RAND(2) == 0 {
+		_s = ATO5_DEBT_TALK
+		if _s == "" {
+			_s = ATO5_OS_TALK
+		}
+	}
+	else {
+		_s = ATO5_OS_TALK
+		if _s == "" {
+			_s = ATO5_DEBT_TALK
+		}
+	}
+	if _s == "" {
+		_s = ATO5_TALK
+	}
+	_s
 }

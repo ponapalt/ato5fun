@@ -20,6 +20,9 @@ menu.sidebar.alignment,bottom
 menu.font.name,UD デジタル 教科書体 NP
 
 sakura.balloon.offsetx,0
+icon,icon/awake.png
+icon.minimize,icon/nap.png
+
 homeurl,https://ponadocs.shillest.net/ato5fun/
 readme,readme.md
 readme.charset,UTF-8

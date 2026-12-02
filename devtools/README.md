@@ -117,7 +117,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <scripts>/dump-surface.ps1 -
 
 この方法で作った画像も、ほかのシェル画像と同じく The Unlicense です（`LICENSE`）。
 
-# バルーン、右クリックメニュー、サムネイルの作り直し
+# バルーン、右クリックメニュー、サムネイル、トレイのアイコンの作り直し
 
 どれも Windows PowerShell 5.1 だけで描きます（画像生成 AI は使いません）。キャラクターの絵は `shell/master/` の画像を使うので、シェルを描き直したらメニューとサムネイルも作り直します。
 
@@ -126,15 +126,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <scripts>/dump-surface.ps1 -
 | `devtools/balloon/make-balloon.ps1` | 同梱バルーン `ato5fun/`（画像すべてと、`devtools/balloon/text/` のテキストのコピー） | `devtools/balloon/text/` |
 | `devtools/menu/make-menu.ps1` | `ghost/master/menu/menu_*.png`（\0 用）と `menu_clock_*.png`（\1 用） | なし |
 | `devtools/thumbnail/make-thumbnail.ps1` | ルートの `thumbnail.png`（560x315） | `devtools/thumbnail/text.txt` |
+| `devtools/icon/make-icon.ps1` | タスクトレイのアイコン `ghost/master/icon/awake.png`（surface0 の顔。静止画）と `nap.png`（surface21 の寝顔に z → zZ → zZz。1 コマ 0.9 秒の APNG） | なし |
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File devtools/balloon/make-balloon.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File devtools/menu/make-menu.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File devtools/thumbnail/make-thumbnail.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File devtools/icon/make-icon.ps1
 ```
 
 - `ato5fun/` の中は生成物です。直接直さず、スクリプトか `devtools/balloon/text/` を直して作り直します。
 - バルーンの本文は、1 行に全角 29 文字（`font.height,12`）、\0 は 11 行、\1 は 5 行入ります。トークは SSP 標準のバルーン「ssp」（24 文字 × 10 行、相方 5 行）で書かれてきたので、それより狭くしないこと。大きさや文字を変えるときは、`descript.txt` の行数の説明と `validrect` も合わせます。
 - 配色: \0 は、パジャマの水色の地（250,249,255 → 232,237,252）、髪のラベンダーの縁（122,86,165）、ナイトキャップの桃色のステッチ（236,145,186）、月の黄色（240,196,104）、夜のすみれ色の文字（62,47,91）。\1 は、クリーム色の文字盤（254,248,238 → 245,229,206）、木の枠（190,125,88）、真鍮（222,180,102）、胡桃色の文字（74,44,28）。メニューの文字色は `main.dic` の `ATO5_MENU_COLOR` にもあります。
 - 「11時55分」（あと5分）の針は、バルーンの \1 の透かしと、\1 のメニューのサイドバーの文字盤にあります。
+- トレイのアイコンは、SSP 2.9.40 以降で PNG と APNG を読めます（それより前の SSP は .ico しか読めないので、SSP の標準のアイコンになります）。`make-icon.ps1` は `image.ps1` で切り抜いたコマを、自前で APNG につなぎます。
 - スクリプトは ASCII だけで書いてあります（BOM のない日本語は 5.1 で文字化けするため）。日本語はテキストファイルに置きます。
