@@ -4,3 +4,8 @@ include:.narignore
 
 # delete.txt is needed by network updates
 !/delete.txt
+
+# The balloon that comes with the nar is installed to balloon/ by SSP; a network update would only put its
+# files into a folder inside the ghost folder. It has its own update files (homeurl in its descript.txt),
+# which build-site.ps1 of ukagaka-developer makes from install.txt (balloon.directory).
+/ato5fun/

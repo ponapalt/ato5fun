@@ -10,6 +10,15 @@ craftman,Claudia
 craftmanw,Claudia
 
 shiori,yaya.dll
+
+balloon,あと5分ちゃん
+default.balloon.path,ato5fun
+
+menu.background.alignment,leftbottom
+menu.foreground.alignment,leftbottom
+menu.sidebar.alignment,bottom
+menu.font.name,UD デジタル 教科書体 NP
+
 sakura.balloon.offsetx,0
 homeurl,https://ponadocs.shillest.net/ato5fun/
 readme,readme.md

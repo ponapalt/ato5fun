@@ -58,6 +58,7 @@ ATO5_INIT
 	ato5_lock_at = 0
 	ato5_min_at = 0
 	ato5_suspend_at = 0
+	ato5_menu_scope = 0	// 右クリックメニューの見た目 (最後に押されたキャラ。OnMouseDown)
 	ato5_other_t = 0
 	ato5_key_n = 0
 	ato5_wheel_n = 0
@@ -599,6 +600,76 @@ ATO5_DREAM : nonoverlap
 //------------------------------------------------------------------------------
 // マウス
 //------------------------------------------------------------------------------
+
+// 右クリックメニューの見た目を切り替えるため、最後に押されたキャラを覚えておく (On_menu.*)。何も話さない
+OnMouseDown
+{
+	ato5_menu_scope = TOINT(reference[3])
+}
+
+//------------------------------------------------------------------------------
+// 右クリックメニュー (オーナードローメニュー)
+// 最後に押されたキャラに合わせて、あと5分ちゃん用と置き時計ゅう用の画像と色を返し分ける。
+// 画像は ghost/master/menu/ (devtools/menu/make-menu.ps1 で作る)。配置とフォントは descript.txt
+//------------------------------------------------------------------------------
+
+On_menu.background.bitmap.filename { ATO5_MENU_FILE("background") }
+On_menu.foreground.bitmap.filename { ATO5_MENU_FILE("foreground") }
+On_menu.sidebar.bitmap.filename { ATO5_MENU_FILE("sidebar") }
+
+On_menu.background.font.color.r { ATO5_MENU_COLOR("background", 0) }
+On_menu.background.font.color.g { ATO5_MENU_COLOR("background", 1) }
+On_menu.background.font.color.b { ATO5_MENU_COLOR("background", 2) }
+On_menu.foreground.font.color.r { ATO5_MENU_COLOR("foreground", 0) }
+On_menu.foreground.font.color.g { ATO5_MENU_COLOR("foreground", 1) }
+On_menu.foreground.font.color.b { ATO5_MENU_COLOR("foreground", 2) }
+On_menu.disable.font.color.r { ATO5_MENU_COLOR("disable", 0) }
+On_menu.disable.font.color.g { ATO5_MENU_COLOR("disable", 1) }
+On_menu.disable.font.color.b { ATO5_MENU_COLOR("disable", 2) }
+On_menu.separator.color.r { ATO5_MENU_COLOR("separator", 0) }
+On_menu.separator.color.g { ATO5_MENU_COLOR("separator", 1) }
+On_menu.separator.color.b { ATO5_MENU_COLOR("separator", 2) }
+On_menu.frame.color.r { ATO5_MENU_COLOR("frame", 0) }
+On_menu.frame.color.g { ATO5_MENU_COLOR("frame", 1) }
+On_menu.frame.color.b { ATO5_MENU_COLOR("frame", 2) }
+
+// _argv[0]: background / foreground / sidebar
+ATO5_MENU_FILE
+{
+	if ato5_menu_scope == 1 {
+		"menu/menu_clock_" + _argv[0] + ".png"
+	}
+	else {
+		"menu/menu_" + _argv[0] + ".png"
+	}
+}
+
+// _argv[0]: 項目、_argv[1]: 0=赤 1=緑 2=青
+ATO5_MENU_COLOR
+{
+	_rgb = (0, 0, 0)
+	if ato5_menu_scope == 1 {
+		// 置き時計ゅう: 胡桃色のインク、選んだ項目は木の色
+		case _argv[0] {
+			when "background" { _rgb = (74, 44, 28) }
+			when "foreground" { _rgb = (150, 82, 44) }
+			when "disable" { _rgb = (176, 150, 128) }
+			when "separator" { _rgb = (214, 180, 140) }
+			when "frame" { _rgb = (150, 96, 66) }
+		}
+	}
+	else {
+		// あと5分ちゃん: 夜のすみれ色のインク、選んだ項目はナイトキャップの桃色
+		case _argv[0] {
+			when "background" { _rgb = (62, 47, 91) }
+			when "foreground" { _rgb = (176, 64, 120) }
+			when "disable" { _rgb = (168, 158, 192) }
+			when "separator" { _rgb = (200, 190, 230) }
+			when "frame" { _rgb = (122, 86, 165) }
+		}
+	}
+	_rgb[_argv[1]]
+}
 
 OnMouseDoubleClick
 {
@@ -1380,11 +1451,14 @@ OnInstallBegin
 // Reference0 は種類 (ghost / shell / balloon など)、Reference1 は名前
 OnInstallComplete
 {
-	_name = ATO5_SAFE(reference[1])
-	if reference[0] == "ghost" && ATO5_WHO(reference[1]) == "self" {
+	// バルーンを同梱した nar (このゴースト自身も) では、ゴーストとバルーンがバイト値 1 区切りで並ぶことがあるので、先頭を見る
+	_type = SPLIT(reference[0], CHR(1))[0]
+	_raw = SPLIT(reference[1], CHR(1))[0]
+	_name = ATO5_SAFE(_raw)
+	if _type == "ghost" && ATO5_WHO(_raw) == "self" {
 		"\0\s[24]新しいわたくしが届きましたわ！\w9\n\s[20]……古いわたくしは、あと5分だけ寝かせてくださいませ。\e"
 	}
-	elseif reference[0] == "ghost" {
+	elseif _type == "ghost" {
 		"\0\s[0]新しいゴーストさん……「%(_name)」？\w9\n\s[23]わたくしというものがありながら……\w9\n\s[20]……いえ、なんでもありませんわ。\w9あと5分したら、ごあいさつに伺いますわ。\e"
 	}
 	else {

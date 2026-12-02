@@ -1,0 +1,7 @@
+kicker=終了させてくれない寝ぼすけ令嬢
+title=あと5分ちゃん
+latin=five more minutes, please...
+quote1=「終了ですの？
+quote2=あと5分だけ、いてくださいませ。」
+pill=あと 05:00
+footer=伺か ghost  /  SHIORI: YAYA

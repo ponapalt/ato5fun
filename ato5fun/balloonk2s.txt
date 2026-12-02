@@ -1,0 +1,81 @@
+// 置き時計ゅう（\1）のバルーンだけの上書き。
+// 書いていない項目は descript.txt から引き継がれる。
+// このファイルは devtools/balloon/text/kero-override.txt から、
+// balloonk0s.txt / balloonk1s.txt … として配置される。
+
+//--- 本文（等幅のゴシック体、胡桃色のインク） ---
+font.name,BIZ UDゴシック,BIZ UDGothic,ＭＳ ゴシック,MS Gothic
+
+font.color.r,74
+font.color.g,44
+font.color.b,28
+
+font.shadowcolor.r,240
+font.shadowcolor.g,222
+font.shadowcolor.b,196
+
+//--- リンク（アンカー）は木の色 ---
+anchor.font.color.r,150
+anchor.font.color.g,82
+anchor.font.color.b,44
+anchor.pen.color.r,190
+anchor.pen.color.g,125
+anchor.pen.color.b,88
+anchor.font.shadowcolor.r,240
+anchor.font.shadowcolor.g,222
+anchor.font.shadowcolor.b,196
+
+anchor.notselect.font.color.r,150
+anchor.notselect.font.color.g,82
+anchor.notselect.font.color.b,44
+anchor.notselect.pen.color.r,226
+anchor.notselect.pen.color.g,196
+anchor.notselect.pen.color.b,160
+anchor.notselect.font.shadowcolor.r,240
+anchor.notselect.font.shadowcolor.g,222
+anchor.notselect.font.shadowcolor.b,196
+
+anchor.visited.font.color.r,120
+anchor.visited.font.color.g,90
+anchor.visited.font.color.b,70
+anchor.visited.pen.color.r,220
+anchor.visited.pen.color.g,200
+anchor.visited.pen.color.b,176
+anchor.visited.font.shadowcolor.r,240
+anchor.visited.font.shadowcolor.g,222
+anchor.visited.font.shadowcolor.b,196
+
+//--- 選択肢（カーソル） ---
+cursor.brush.color.r,246
+cursor.brush.color.g,226
+cursor.brush.color.b,196
+cursor.pen.color.r,160
+cursor.pen.color.g,104
+cursor.pen.color.b,74
+cursor.font.color.r,74
+cursor.font.color.g,44
+cursor.font.color.b,28
+cursor.font.shadowcolor.r,254
+cursor.font.shadowcolor.g,248
+cursor.font.shadowcolor.b,238
+
+cursor.notselect.font.color.r,150
+cursor.notselect.font.color.g,82
+cursor.notselect.font.color.b,44
+cursor.notselect.font.shadowcolor.r,240
+cursor.notselect.font.shadowcolor.g,222
+cursor.notselect.font.shadowcolor.b,196
+
+//--- カウンタと SSTP メッセージ ---
+number.font.color.r,140
+number.font.color.g,104
+number.font.color.b,80
+
+sstpmessage.font.color.r,140
+sstpmessage.font.color.g,104
+sstpmessage.font.color.b,80
+
+//--- 矢印・マーカーも時計の色のものに差し替える ---
+arrow.filename,arrowk
+sstpmarker.filename,sstpk
+onlinemarker.filename,onlinek

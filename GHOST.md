@@ -10,6 +10,7 @@
 - 作者（`craftman` / `craftmanw`）: Claudia / Claudia（readme の太鼓持ち: ぽな）
 - 配布先・ネットワーク更新の URL: https://ponadocs.shillest.net/ato5fun/ （GitHub Pages。`ghost/master/descript.txt` の `homeurl` と、`main.dic` の `On_homeurl` をそろえる）。nar は GitHub Releases の `latest` にも置かれる。嫌ゴ福袋2027 への応募を想定（https://sites.google.com/view/ghost-luckybag2027 ）
 - 配布の仕組み: push → `auto check`（`.github/workflows/auto_check.yml`）→ `auto deploy`（`auto_deploy.yml`）が、nar と更新ファイルを Pages に出す
+- 同梱バルーン `ato5fun/`（名前「あと5分ちゃん」）: ルートの `install.txt` の `balloon.directory,ato5fun` で nar に同梱する。ゴーストの更新からは `.updateignore` で外し、バルーン自身の更新ファイルは skill の `build-site.ps1` が `https://ponadocs.shillest.net/ato5fun/ato5fun/` に出す（バルーンの `descript.txt` の `homeurl`）。ゴーストの `descript.txt` の `balloon` / `default.balloon.path` で既定のバルーンにしている。`ato5fun/` の中身は `devtools/balloon/make-balloon.ps1` が作るので、直接は直さない（テキストは `devtools/balloon/text/`）
 - readme: `readme.md`（Markdown。`ghost/master/descript.txt` の `readme,readme.md`）
 - 元にしたテンプレートやゴースト: なし（新規作成）
 - SHIORI: YAYA（`yaya.dll` 6.8.6.0 = Tc608-6、YAYA 6）。文字コード: UTF-8
@@ -20,6 +21,7 @@
 - このゴーストのために作ったもの（辞書、シェル、readme など）: The Unlicense（ルートの `LICENSE`）。改変・再配布自由。
 - 同梱物は別: `ghost/master/yaya.dll` は BSD-3-Clause（整備班。バイナリを配る以上、著作権表示とライセンス全文を `readme.md` に載せ続ける。yaya.dll を更新したらそこも確かめる）、`ghost/master/dic/system/` は yaya-dic の The Unlicense。
 - 辞書: The Unlicense
+- 同梱バルーン、右クリックメニューの画像（`ghost/master/menu/`）、サムネイル（ルートの `thumbnail.png`）: The Unlicense。`devtools/balloon/`、`devtools/menu/`、`devtools/thumbnail/` のスクリプトで描いたもの（キャラクターの絵はシェルの画像）
 - シェル: The Unlicense。画像は画像生成 AI（gpt-image）でこのゴースト用に新規に生成し、`ukagaka-developer` の `image.ps1` で加工したもの。
 
 ## 辞書の構成
@@ -32,7 +34,7 @@
 
 | ファイル | 主な中身 |
 |---|---|
-| `ghost/master/main.dic` | すべて。起動（`OnFirstBoot` `OnBoot` `OnGhostChanged` `OnGhostCalled` `OnVanished`。共通処理は `ATO5_BOOT`、あいさつは `ATO5_GREETING`）、切り替え（`OnGhostChanging`）、ほかのゴースト（`OnOtherGhost*`）、5分後の返事（`OnAITalk` `OnCommunicate` `OnFileDrop2`）、消滅（`OnVanish*`）、OS の様子（`OnSessionLock/Unlock` `OnSysSuspend/Resume` `OnBattery*` `OnScreenSaverEnd` `OnWindowState*`）、更新・インストール（`OnUpdate*` `OnInstall*`）、終了の引き延ばし（`OnClose` `OnCloseAll`、`ATO5_FAREWELL`）、二度寝（`ATO5_NAP_*`）、マウスとキー（`OnMouseDoubleClick` `OnMouseMove` `OnMouseWheel` `OnMouseDrag*` `OnKeyPress`）、毎秒の状態機械（`OnSecondChange`）、時報（`OnHourTimeSignal`、`ATO5_SNOOZE`）、トーク（`ATO5_TALK` など） |
+| `ghost/master/main.dic` | すべて。起動（`OnFirstBoot` `OnBoot` `OnGhostChanged` `OnGhostCalled` `OnVanished`。共通処理は `ATO5_BOOT`、あいさつは `ATO5_GREETING`）、切り替え（`OnGhostChanging`）、ほかのゴースト（`OnOtherGhost*`）、5分後の返事（`OnAITalk` `OnCommunicate` `OnFileDrop2`）、消滅（`OnVanish*`）、OS の様子（`OnSessionLock/Unlock` `OnSysSuspend/Resume` `OnBattery*` `OnScreenSaverEnd` `OnWindowState*`）、更新・インストール（`OnUpdate*` `OnInstall*`）、終了の引き延ばし（`OnClose` `OnCloseAll`、`ATO5_FAREWELL`）、二度寝（`ATO5_NAP_*`）、マウスとキー（`OnMouseDoubleClick` `OnMouseMove` `OnMouseWheel` `OnMouseDrag*` `OnKeyPress`）、毎秒の状態機械（`OnSecondChange`）、時報（`OnHourTimeSignal`、`ATO5_SNOOZE`）、トーク（`ATO5_TALK` など）、右クリックメニューの見た目（`OnMouseDown` が押されたキャラを `ato5_menu_scope` に覚え、`On_menu.*` が `ATO5_MENU_FILE` / `ATO5_MENU_COLOR` で \0 用と \1 用を返し分ける。配置とフォントは `ghost/master/descript.txt`） |
 
 新しいイベントに反応させるときに書く場所: `main.dic`。関数・変数は `ATO5_` / `ato5_` で始める。状態変数は起動のたびに `ATO5_INIT` で初期化する（新しい状態変数もここに足す）。起動の入口（`OnBoot` など）は、どれも `ATO5_BOOT` を通す（通さないと、前回の `ato5_close_until` などが残って、起動直後に自分で終了してしまう）。
 
@@ -91,6 +93,7 @@
 - トークは `\0\s[n]` で始め、`\e` で終える（置き時計ゅうだけが答える短い反応は `\1\s[10]` で始めてよい）。間は `\w9` を重ねて取る。1 文ごとに `\n` で改行し、話題の切れ目は `\n\n`。
 - 表情は台詞の頭で切り替える（眠いときは 20、寝ているときは 21、あわてると 22、拗ねると 23、勝ち誇ると 24。標準の 1-9 は表のとおり）。寝ている間の表情は `ATO5_FACE` が返す（21）。
 - 「あと5分」で何かを引き延ばす台詞にする。高慢だが、どこか甘えん坊。
+- 同梱バルーンに入るのは、1 行に全角 29 文字（半角は 0.5 文字）、`\0` は 11 行、`\1` は 5 行（`\n\n` の空行も 1 行に数える）。1 文がこれを超えると途中で折り返すので、長い文は読点のところで `\n` を入れて分ける。
 - 置き時計ゅうとの掛け合いは、話し手が変わるところで `\w9` のあとに `\1` / `\0` を置き、すでに何か言ったほうに戻るときは `\n\n` を入れる。時刻は `ATO5_CLOCK_NOW`、残り時間は `ATO5_CLOCK_LEFT(秒)` で、秒まで正確に言わせる。
 - 起動の入口は `ATO5_BOOT` が `\1\s[10]` を付けて置き時計ゅうを出す。`OnWindowStateRestore` も `\1\s[10]` を返す。`\![moveasync]` と `\![set,alignmenttodesktop]` は `\0` のスコープに置く（`\1` の台詞の後ろに付けると、時計のほうに効く）。
 

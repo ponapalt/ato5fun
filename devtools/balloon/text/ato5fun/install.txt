@@ -1,0 +1,5 @@
+charset,UTF-8
+type,balloon
+name,あと5分ちゃん
+directory,ato5fun
+refresh,1
