@@ -5,13 +5,45 @@ descript
 	version,1
 }
 
+// 0=通常 1=眠そう 2=寝顔 3=あわて顔 (231x460)
 // 当たり判定は手前 (先に書いたもの) から順に判定される
-// Face: 顔 / Bust: 胴体 / Head: 帽子と髪 (いちばん奥)
+// Face: 顔 / Bust: 胴体 / Head: ナイトキャップと髪 (いちばん奥)
 surface0,1,2,3
 {
-	collision0,62,110,178,205,Face
-	collision1,55,212,186,340,Bust
-	collision2,40,38,201,270,Head
+	collision0,92,58,168,122,Face
+	collision1,98,128,192,252,Bust
+	collision2,40,0,228,210,Head
+}
+
+// 通常の顔: ときどき瞬きし、話すときは口が動く
+// 瞬き (101) は目だけ、口 (102) は口だけなので、同時に動いても重ならない
+surface.append0
+{
+	animation0.interval,random,4
+	animation0.pattern0,overlay,101,0,84,75
+	animation0.pattern1,overlay,-1,150,0,0
+
+	animation10.interval,talk,3
+	animation10.pattern0,overlay,102,0,106,103
+	animation10.pattern1,overlay,-1,130,0,0
+}
+
+// 寝顔: 頭の上に z → zZ → zZz がゆっくり浮かぶ (点滅しないよう 1 コマ 0.9 秒)
+surface.append2
+{
+	animation1.interval,always
+	animation1.pattern0,overlay,201,0,4,2
+	animation1.pattern1,overlay,202,900,4,2
+	animation1.pattern2,overlay,203,900,4,2
+	animation1.pattern3,overlay,-1,1800,0,0
+}
+
+// 当たり判定にカーソルを乗せたときのツールチップ
+sakura.tooltips
+{
+	Face,ほっぺをつつくと、あと5分起きませんわよ。
+	Bust,パジャマのボタンには、さわらないでくださいませ。
+	Head,なでると眠くなりますの。……あと5分だけ。
 }
 
 // 相方 (\1) は使わない。表示させないための透明なダミー

@@ -11,6 +11,12 @@
 //
 // サーフェス: 0=通常 1=眠そう 2=寝顔 3=あわて顔
 
+// ネットワーク更新の取得先 (SHIORI resource "homeurl"。yaya-dic は On_<ID> を呼ぶ。descript.txt の homeurl とそろえる)
+On_homeurl
+{
+	"https://ponadocs.shillest.net/ato5fun/"
+}
+
 // 「あと5分」の長さ [秒]
 ATO5_UNIT
 {

@@ -2,10 +2,11 @@ charset,UTF-8
 
 name,master
 type,shell
-craftman,Claude
+craftman,Claudia
 
 sakura.balloon.alignment,none
 sakura.balloon.offsetx,40
 sakura.balloon.offsety,10
 sakura.seriko.alignmenttodesktop,bottom
 kero.seriko.alignmenttodesktop,bottom
+seriko.use_self_alpha,1

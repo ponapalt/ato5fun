@@ -18,3 +18,29 @@
 # runtime data
 profile/
 yaya_variable.cfg
+
+# files for developing the ghost with ukagaka-developer (not shipped in the nar or in network updates)
+/AGENTS.md
+/CLAUDE.md
+/GHOST.md
+/.mcp.json
+/.claude/
+/.agents/
+/build/
+
+# files of the repository (git, editor, GitHub); the nar does not need them
+/.github/
+/.gitignore
+/.gitattributes
+/.editorconfig
+/.narignore
+/.updateignore
+
+# balloon images of sstp.ps1 -Balloon, left only when the script was stopped midway
+/ghost/master/devkit-balloon-*/
+
+# network update files, the introduction page and metainfo (published to GitHub Pages, not in the nar)
+updates2.dau
+updates.txt
+/site/
+/.ukagaka/

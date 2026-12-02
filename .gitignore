@@ -2,3 +2,9 @@
 profile/
 yaya_variable.cfg
 *.log
+
+# network update files and build output (made by GitHub Actions)
+updates2.dau
+updates.txt
+*.nar
+/build/

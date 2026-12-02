@@ -5,8 +5,11 @@ name,あと5分ちゃん
 sakura.name,あと5分ちゃん
 id,ato5fun
 title,終了させてくれない寝ぼすけ令嬢
-craftman,Claude
-craftmanw,Claude
+craftman,Claudia
+craftmanw,Claudia
 
 shiori,yaya.dll
 sakura.balloon.offsetx,0
+homeurl,https://ponadocs.shillest.net/ato5fun/
+readme,readme.md
+readme.charset,UTF-8
