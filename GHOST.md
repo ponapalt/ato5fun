@@ -17,8 +17,10 @@
 
 ## ライセンス
 
-- 辞書: （未記入。作者が決める）
-- シェル: （未記入。作者が決める）画像は画像生成 AI（gpt-image）でこのゴースト用に新規に生成し、`ukagaka-developer` の `image.ps1` で加工したもの。
+- このゴーストのために作ったもの（辞書、シェル、readme など）: The Unlicense（ルートの `LICENSE`）。改変・再配布自由。
+- 同梱物は別: `ghost/master/yaya.dll` は BSD-3-Clause（整備班。バイナリを配る以上、著作権表示とライセンス全文を `readme.md` に載せ続ける。yaya.dll を更新したらそこも確かめる）、`ghost/master/dic/system/` は yaya-dic の The Unlicense。
+- 辞書: The Unlicense
+- シェル: The Unlicense。画像は画像生成 AI（gpt-image）でこのゴースト用に新規に生成し、`ukagaka-developer` の `image.ps1` で加工したもの。
 
 ## 辞書の構成
 
