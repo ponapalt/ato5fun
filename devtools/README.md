@@ -1,0 +1,118 @@
+# 表情の増やし方（顔だけ差し替え方式）
+
+あと5分ちゃんのシェルの表情（surface1〜9、20〜25）は、どれも **surface0 の顔の部分だけを画像生成 AI で描き直し、surface0 に貼り付けたもの** です。髪、帽子、体、時計、枕は surface0 と 1 ドットも変わりません。新しい表情も、同じ方法で足せます。
+
+このフォルダ（`devtools/`）は開発用です。nar にもネットワーク更新にも入りません（`.narignore`）。
+
+## 用意するもの
+
+- Windows PowerShell 5.1（Windows に入っているもの）
+- [ukagaka-developer](https://github.com/ukatech/ukagaka-developer) スキルの `scripts/image.ps1`
+  - Claude Code にプラグインとして入っていれば、自動で見つけます。
+  - 見つからないときは `-ImageTool <image.ps1 のパス>` を付けるか、環境変数 `UKAGAKA_IMAGE_PS1` に設定します。
+- 画像を編集できる画像生成 AI（このシェルは gpt-image で作りました。ほかの AI でもかまいません）
+
+## 手順
+
+### 1. 番号を決める
+
+`GHOST.md` の「キャラクターとサーフェス」を見て、空いている番号を選びます。
+
+| 番号 | 用途 |
+|---|---|
+| 0〜9、25 | UKADOC の「サーフェスIDの割り振り」の事実上の標準（0 素、1 照れ、2 驚き、3 不安、4 落ち込み、5 微笑み、6 目閉じ、7 怒り、8 冷笑、9 照れ怒り、25 歌）。すべて使用済み |
+| 20〜24 | このゴースト独自の表情（眠そう、寝顔、あわて、拗ね、高笑い） |
+| 26 以降 | 新しい独自の表情に使う |
+| 10 | 相方のダミー。使わない |
+| 101、102、201〜203 | アニメーションの部品。使わない |
+
+### 2. 元の画像を作る（prepare）
+
+ゴーストのフォルダで、次を実行します。
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File devtools/make-face.ps1 prepare
+```
+
+surface0 の頭の部分（x=40, y=20 から 176x176）を切り出して白背景に置き、1024x1024 に拡大した `head.png` ができます。作業フォルダは `%TEMP%\ato5fun-face` で、`-WorkDir` で変えられます。
+
+### 3. 画像生成 AI で表情だけを描き直す
+
+`head.png` を入力にして、**表情だけを変える**編集をさせます。出力は 1024x1024 の正方形にします。プロンプトには「変えるところ」と「変えないところ」を分けて書きます。英語のほうが安定します。
+
+```
+Change ONLY the facial expression of this anime girl. New expression: <ここに表情を具体的に>
+KEEP EXACTLY: the same art style, line weight, colors, hair (purple, ahoge, drills),
+pink nightcap with white pompom, pajama collar, the clock, framing, size and position
+of the head, white background. Do not move or redraw anything outside the face
+(eyes, eyebrows, mouth, cheeks). Do not add hands.
+```
+
+表情の書き方の例（実際に使ったもの）:
+
+| 表情 | `New expression:` の後に書いたこと |
+|---|---|
+| 照れ | shy / embarrassed — strong pink blush across both cheeks and nose, eyes glancing slightly to the side, small closed wavy embarrassed smile |
+| 驚き | surprised — eyes wide open with small pupils, eyebrows raised high, small round open mouth ("oh!"), no blush |
+| 冷笑 | cold sneer / condescending smirk of a haughty noble lady — half-lidded eyes looking down her nose, lopsided smug smirk |
+| 歌 | singing softly — eyes gently closed in a peaceful happy curve, mouth open in a small rounded "la~" singing shape. Do NOT add music notes |
+
+コツ:
+- gpt-image では、編集の細かさ（complexity）を low にすると、元の絵から離れにくくなります。1 回に 2 枚出して、良いほうを選びます。
+- 顔の外（髪の上など）に描かれた記号は、次の手順で切り落とされます。怒りマークや汗を残したいときは、手順 4 の `-ExtraMask` を使います。音符などの記号は描かせないほうが無難です。
+
+### 4. 顔だけを貼り付ける（compose）
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File devtools/make-face.ps1 compose -Generated <生成した画像.png> -Surface 26
+```
+
+次の処理をして、`shell/master/surface26.png` を書き出します。
+1. 生成した画像を 176x176 に縮小し、元の位置（40,20）に戻す
+2. 顔の楕円（x=86, y=70, 幅 90, 高さ 76。縁を 4 ピクセルぼかす）だけを切り抜く
+3. surface0 に貼り付ける
+
+最後に、surface0 と違う範囲（ふつうは 79,62 から 104x92 くらい）と、見比べ用の拡大画像 `compare.png` の場所を表示します。
+
+- **顔の外の記号も残す**: 楕円を足します。`x,y,幅,高さ` を surface の座標で書きます。7（怒りマーク）と 3（汗）は、右上に次の楕円を足して作りました。
+  ```
+  ... compose -Generated <png> -Surface 7 -ExtraMask '138,56,26,28'
+  ```
+- **試しに作る**: `-Out <別の場所.png>` で、シェルの外に書き出せます。
+- **作り直す**: すでにある番号には書き込みません。上書きするときは `-Force` を付けます。
+
+`compare.png` を見て、継ぎ目、髪の線のずれ、顔の外に残った描きかけの線がないか確かめます。気になるときは、手順 3 からやり直すか、`-ExtraMask` で範囲を調整します。
+
+### 5. シェルの設定に足す
+
+`shell/master/surfaces.txt` の当たり判定は、全表情で共通です。新しい番号を次の行に足します。足さないと、その表情のときだけ、頭をなでても眠らなくなります。つついたときの反応も、顔・胴体・頭の区別がなくなります。
+
+```
+surface0,1,2,3,4,5,6,7,8,9,20,21,22,23,24,25,26
+```
+
+まばたきと口パクは surface0 だけのものです（パーツが surface0 の目と口の形なので、ほかの表情には付けません）。
+
+### 6. 確かめる
+
+ukagaka-developer のスクリプトで確かめます（`<scripts>` はスキルの `scripts` フォルダです）。
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File <scripts>/check-shell.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File <scripts>/dump-surface.ps1 -Surface 0-30 -Compare HEAD
+```
+
+`-Compare HEAD` で、既存の表情が `identical` のまま変わっていないことを確かめます。試験用 SSP（`run-ssp.ps1`）では、`sstp.ps1 -Script '\0\s[26]テスト\e'` で表示を見られます。
+
+### 7. 使う
+
+- `GHOST.md` の表に、番号、表情、使い方の例を書き足します。
+- 辞書（`ghost/master/main.dic`）の台詞で `\s[26]` を使います。
+
+## 設定値を変えるとき
+
+`make-face.ps1` の先頭の定数（`$HEAD_X` `$HEAD_Y` `$HEAD_SIZE` `$FACE_ELLIPSE` `$MASK_BLUR`）は、このシェルの surface0（231x460）に合わせてあります。シェルの画像の大きさや顔の位置を変えたら、これも合わせて直します。
+
+## ライセンス
+
+この方法で作った画像も、ほかのシェル画像と同じく The Unlicense です（`LICENSE`）。

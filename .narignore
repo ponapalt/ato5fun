@@ -27,6 +27,7 @@ yaya_variable.cfg
 /.claude/
 /.agents/
 /build/
+/devtools/
 
 # files of the repository (git, editor, GitHub); the nar does not need them
 /.github/
