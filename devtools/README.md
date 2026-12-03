@@ -2,6 +2,8 @@
 
 あと5分ちゃんのシェルの表情（surface1〜9、20〜25）は、どれも **surface0 の顔の部分だけを画像生成 AI で描き直し、surface0 に貼り付けたもの** です。髪、帽子、体、時計、枕は surface0 と 1 ドットも変わりません。新しい表情も、同じ方法で足せます。
 
+各表情の生成元の画像は `devtools/face/src/surface<N>.png` にあります（20 だけは、前の段階の全身の絵 1024x1536 から作ったもの。ほかは手順 2 の `head.png` を描き直した 1024x1024）。合成のしかたを直したら、`python devtools/face/compose-face.py --all` で全部を作り直せます（表情ごとの設定は `compose-face.py` の `RECIPES`）。
+
 このフォルダ（`devtools/`）は開発用です。nar にもネットワーク更新にも入りません（`.narignore`）。
 
 ## 用意するもの
@@ -11,6 +13,7 @@
   - Claude Code にプラグインとして入っていれば、自動で見つけます。
   - 見つからないときは `-ImageTool <image.ps1 のパス>` を付けるか、環境変数 `UKAGAKA_IMAGE_PS1` に設定します。
 - 画像を編集できる画像生成 AI（このシェルは gpt-image で作りました。ほかの AI でもかまいません）
+- 手順 4 の合成に、Python 3 と `numpy`、`opencv-python`、`Pillow`（`pip install numpy opencv-python pillow`）
 
 ## 手順
 
@@ -59,6 +62,9 @@ of the head, white background. Do not move or redraw anything outside the face
 
 コツ:
 - gpt-image では、編集の細かさ（complexity）を low にすると、元の絵から離れにくくなります。1 回に 2 枚出して、良いほうを選びます。
+- プロンプトの KEEP EXACTLY には「the face outline / jawline / chin shape and position, the bangs (every hair strand of the fringe in the same shape and position, strand tips in the same place)」も入れます。前髪の房や輪郭がずれると、合成で二重になります。
+- 目の大きさや鼻ちょうちんなど、外したくない特徴ははっきり書きます（例: `LARGE glossy teary irises ... NOT tiny dot pupils`、`a LARGE round translucent pale-blue snot bubble`）。
+- 生成元は `devtools/face/src/surface<N>.png` に保存しておきます。
 - 顔の外（髪の上など）に描かれた記号は、次の手順で切り落とされます。怒りマークや汗を残したいときは、手順 4 の `-ExtraMask` を使います。音符などの記号は描かせないほうが無難です。
 
 ### 4. 顔だけを貼り付ける（compose）
@@ -67,12 +73,12 @@ of the head, white background. Do not move or redraw anything outside the face
 powershell -NoProfile -ExecutionPolicy Bypass -File devtools/make-face.ps1 compose -Generated <生成した画像.png> -Surface 26
 ```
 
-次の処理をして、`shell/master/surface26.png` を書き出します。
-1. 生成した画像を 176x176 に縮小し、元の位置（40,20）に戻す
-2. 顔の楕円（x=86, y=70, 幅 90, 高さ 76。縁を 4 ピクセルぼかす）だけを切り抜く
-3. surface0 に貼り付ける
+`devtools/face/compose-face.py`（Python）を呼んで、次の処理をして `shell/master/surface26.png` を書き出します。
+1. 生成した画像を元の位置（40,20 から 176x176）に戻し、顔の周りの髪・帽子・襟を手がかりに、surface0 へ精密に位置合わせする（ECC。4 倍の大きさで合わせてから縮小）
+2. surface0 と違うところだけをマスクにする（顔の範囲の中だけ）。新しい顔の線と、新しい顔には無い surface0 の線（元の眉や目）の両方が入るので、surface0 の眉や目が透けて二重になることがない
+3. マスクの芯は不透明のまま貼り、ぼかしは外側の、両方の画像が一致しているところだけに入れる
 
-最後に、surface0 と違う範囲（ふつうは 79,62 から 104x92 くらい）と、見比べ用の拡大画像 `compare.png` の場所を表示します。
+最後に 1 行の JSON を出します。`shift` は位置合わせで動かした量（ピクセル）で、ふつうは 0.2 以下です。大きいときは、生成で頭の位置や前髪がずれています。`changed` は surface0 と違う範囲、`ghost_px` は「surface0 の線が透けて残った画素」で、0〜数個なら問題ありません。
 
 - **顔の外の記号も残す**: 楕円を足します。`x,y,幅,高さ` を surface の座標で書きます。7（怒りマーク）と 3（汗）は、右上に次の楕円を足して作りました。
   ```
@@ -81,7 +87,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File devtools/make-face.ps1 compo
 - **試しに作る**: `-Out <別の場所.png>` で、シェルの外に書き出せます。
 - **作り直す**: すでにある番号には書き込みません。上書きするときは `-Force` を付けます。
 
-`compare.png` を見て、継ぎ目、髪の線のずれ、顔の外に残った描きかけの線がないか確かめます。気になるときは、手順 3 からやり直すか、`-ExtraMask` で範囲を調整します。
+拡大して（手順 6 の `dump-surface.ps1 -Compare HEAD` など）、継ぎ目、前髪の房の二重、眉の分岐、顔の外に残った描きかけの線がないか確かめます。前髪や眉が二重になるのは、たいてい生成で前髪がずれたときです。合成をいじるより、手順 3 で前髪を保つよう念を押して作り直すほうが早いです。
 
 ### 5. シェルの設定に足す
 
@@ -111,7 +117,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <scripts>/dump-surface.ps1 -
 
 ## 設定値を変えるとき
 
-`make-face.ps1` の先頭の定数（`$HEAD_X` `$HEAD_Y` `$HEAD_SIZE` `$FACE_ELLIPSE` `$MASK_BLUR`）は、このシェルの surface0（231x460）に合わせてあります。シェルの画像の大きさや顔の位置を変えたら、これも合わせて直します。
+`make-face.ps1` の先頭の定数（`$HEAD_X` `$HEAD_Y` `$HEAD_SIZE`）と、`compose-face.py` の先頭の定数（`HEAD_X` `HEAD_Y` `HEAD_SIZE`、顔の範囲 `FACE`）は、このシェルの surface0（231x460）に合わせてあります。シェルの画像の大きさや顔の位置を変えたら、両方を合わせて直します。
 
 ## ライセンス
 

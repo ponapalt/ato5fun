@@ -4,8 +4,9 @@
 #   1. prepare : cut the head out of surface0 and enlarge it to 1024x1024 on white
 #                (the input image for an image generation AI such as gpt-image)
 #   2. (outside this script) let the AI redraw only the facial expression of that image
-#   3. compose : shrink the generated image back, cut out only the face with a soft
-#                ellipse mask, and paste it onto surface0 -> shell/master/surface<N>.png
+#   3. compose : register the generated image to surface0, mask where the face changed,
+#                and paste it onto surface0 -> shell/master/surface<N>.png
+#                (done by devtools/face/compose-face.py; Python 3 with numpy, opencv-python, Pillow)
 #
 # Usage (from anywhere; paths are relative to the ghost root):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File devtools/make-face.ps1 prepare
@@ -13,7 +14,7 @@
 #   ... compose -Generated <png> -Surface 7 -ExtraMask '138,56,26,28'   (also keep an anger mark / sweat drop)
 #   ... compose -Generated <png> -Surface 5 -Out <png>                  (write somewhere else to try)
 #
-# Needs scripts/image.ps1 of the ukagaka-developer skill. It is found in the Claude Code plugin
+# prepare needs scripts/image.ps1 of the ukagaka-developer skill. It is found in the Claude Code plugin
 # cache, or give it with -ImageTool <path> or the environment variable UKAGAKA_IMAGE_PS1.
 #
 # Written in ASCII only so that Windows PowerShell 5.1 reads it correctly.
@@ -34,14 +35,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# Geometry of this shell (231x460). The head is cut at HEAD_RECT and scaled to 1024x1024.
-# The face mask is an ellipse in surface coordinates, blurred so that the seam does not show.
+# Geometry of this shell (231x460). The head is cut at (HEAD_X, HEAD_Y) HEAD_SIZE square and scaled
+# to 1024x1024. compose-face.py has the same numbers; change both together.
 $HEAD_X = 40
 $HEAD_Y = 20
 $HEAD_SIZE = 176
-$CANVAS = '231x460'
-$FACE_ELLIPSE = '86,70,90,76'
-$MASK_BLUR = 4
 
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -59,8 +57,6 @@ function Find-ImageTool {
     throw 'image.ps1 of the ukagaka-developer skill was not found. Give it with -ImageTool <path>.'
 }
 
-$tool = Find-ImageTool
-
 function Invoke-Image {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $tool @args
     if ($LASTEXITCODE -ne 0) { throw "image.ps1 failed (exit $LASTEXITCODE): $($args -join ' ')" }
@@ -69,6 +65,7 @@ function Invoke-Image {
 if (-not (Test-Path $WorkDir)) { New-Item -ItemType Directory -Path $WorkDir | Out-Null }
 
 if ($Mode -eq 'prepare') {
+    $tool = Find-ImageTool
     $head = Join-Path $WorkDir 'head.png'
     Invoke-Image edit $Base -Out $head "crop $HEAD_X,$HEAD_Y,$HEAD_SIZE,$HEAD_SIZE" 'flatten white' 'resize 1024x1024 filter=lanczos'
     Write-Output ''
@@ -78,29 +75,16 @@ if ($Mode -eq 'prepare') {
     exit 0
 }
 
-# compose
+# compose: devtools/face/compose-face.py does the work
 if (-not $Generated) { throw 'compose needs -Generated <png>.' }
 if (-not (Test-Path $Generated)) { throw "not found: $Generated" }
-if (-not $Out) {
-    if ($Surface -lt 0) { throw 'compose needs -Surface <number> (or -Out <png>).' }
-    $Out = "shell/master/surface$Surface.png"
-}
-if ((Test-Path $Out) -and -not $Force) { throw "$Out already exists. Add -Force to overwrite it." }
-
-$mask = Join-Path $WorkDir 'mask.png'
-$ops = @("ellipse $FACE_ELLIPSE color=white")
-foreach ($e in $ExtraMask) { $ops += "ellipse $e color=white" }
-$ops += "blur $MASK_BLUR"
-Invoke-Image edit "new:$CANVAS" -Out $mask @ops
-
-$face = Join-Path $WorkDir 'face.png'
-Invoke-Image edit $Generated -Out $face "resize ${HEAD_SIZE}x${HEAD_SIZE} filter=lanczos" "canvas $CANVAS $HEAD_X,$HEAD_Y" "mask $mask"
-Invoke-Image edit $Base -Out $Out "paste $face"
-
+$py = @((Join-Path $root 'devtools/face/compose-face.py'), (Resolve-Path $Generated).Path)
+if ($Out) { $py += @('--out', $Out) }
+elseif ($Surface -ge 0) { $py += @('--surface', "$Surface") }
+else { throw 'compose needs -Surface <number> (or -Out <png>).' }
+foreach ($e in $ExtraMask) { $py += @('--extra', $e) }
+if ($Force) { $py += '--force' }
+& python @py
+if ($LASTEXITCODE -ne 0) { throw "compose-face.py failed (exit $LASTEXITCODE)" }
 Write-Output ''
-Write-Output "composed: $Out"
-Write-Output 'changed area compared with the base (should be only around the face):'
-Invoke-Image diff $Base $Out
-$view = Join-Path $WorkDir 'compare.png'
-Invoke-Image view $Base $Out -Rect '60,30,140,130' -Zoom 3 -Background white -Out $view
-Write-Output "look at: $view"
+Write-Output 'Look at the result enlarged, e.g.: <scripts>/dump-surface.ps1 -Surface <number> -Compare HEAD'
