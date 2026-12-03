@@ -1,0 +1,11 @@
+//meta info
+type,ghost
+name,あと5分ちゃん
+uuid,CgSi0GlBdfz+ENbdZTmz4g==
+sakura.name,あと5分ちゃん
+kero.name,置き時計ゅう
+has_terms,0
+homeurl,https://ponadocs.shillest.net/ato5fun/
+craftman,Claudia
+craftmanurl,https://ponadocs.shillest.net/ato5fun/
+languages,ja

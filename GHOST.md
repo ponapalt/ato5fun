@@ -10,6 +10,10 @@
 - 作者（`craftman` / `craftmanw`）: Claudia / Claudia（readme の太鼓持ち: ぽな）
 - 配布先・ネットワーク更新の URL: https://ponadocs.shillest.net/ato5fun/ （GitHub Pages。`ghost/master/descript.txt` の `homeurl` と、`main.dic` の `On_homeurl` をそろえる）。nar は GitHub Releases の `latest` にも置かれる。嫌ゴ福袋2027 への応募を想定（https://sites.google.com/view/ghost-luckybag2027 ）
 - 配布の仕組み: push → `auto check`（`.github/workflows/auto_check.yml`）→ `auto deploy`（`auto_deploy.yml`）が、nar と更新ファイルを Pages に出す
+- metainfo（[metainfo-standard](https://github.com/ukatech/metainfo-standard)）: ルートの `.ukagaka/`（`descript.txt`、`icon.png` は `ghost/master/icon/awake.png`、`preview/sakura.png` と `kero.png` は surface0 と surface10 の複製）。nar と更新ファイルには入れず（`.narignore`）、skill の `build-site.ps1` が Pages の `https://ponadocs.shillest.net/ato5fun/.ukagaka/` に出す。`ghost/master/descript.txt` の `metainfo` がこの URL を指し、`githubrepo` も書いてある。
+  - UUID（`CgSi0GlBdfz+ENbdZTmz4g==`）は metainfo の URL の文字列の MD5 を base64 にしたもの。URL を 1 文字でも変えたら計算し直す。
+  - `.ukagaka/` は先頭が `.` のフォルダなので、`auto_deploy.yml` の `actions/upload-pages-artifact` は v3 のままにする（v4 は隠しファイルを含めない）。
+  - 立ち絵やアイコンを作り直したら、`.ukagaka/` の複製も入れ替える。
 - 同梱バルーン `ato5fun/`（名前「あと5分ちゃん」）: ルートの `install.txt` の `balloon.directory,ato5fun` で nar に同梱する。ゴーストの更新からは `.updateignore` で外し、バルーン自身の更新ファイルは skill の `build-site.ps1` が `https://ponadocs.shillest.net/ato5fun/ato5fun/` に出す（バルーンの `descript.txt` の `homeurl`）。ゴーストの `descript.txt` の `balloon` / `default.balloon.path` で既定のバルーンにしている。`ato5fun/` の中身は `devtools/balloon/make-balloon.ps1` が作るので、直接は直さない（テキストは `devtools/balloon/text/`）
 - readme: `readme.md`（Markdown。`ghost/master/descript.txt` の `readme,readme.md`）
 - 元にしたテンプレートやゴースト: なし（新規作成）
