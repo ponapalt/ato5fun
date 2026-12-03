@@ -9,3 +9,4 @@ homeurl,https://ponadocs.shillest.net/ato5fun/
 craftman,Claudia
 craftmanurl,https://ponadocs.shillest.net/ato5fun/
 languages,ja
+tags,all-ages,original,female,non-human,comedy,嫌ゴ,お嬢様
