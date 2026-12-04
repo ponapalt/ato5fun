@@ -38,7 +38,7 @@
 
 | ファイル | 主な中身 |
 |---|---|
-| `ghost/master/main.dic` | すべて。起動（`OnFirstBoot` `OnBoot` `OnGhostChanged` `OnGhostCalled` `OnVanished`。共通処理は `ATO5_BOOT`、あいさつは `ATO5_GREETING`）、切り替え（`OnGhostChanging`）、呼び出し（`OnGhostCalling` `OnGhostCallComplete`。Claudia のときだけ話す。Claudia に会う前の身支度は `ATO5_DRESS_UP`）、ほかのゴースト（`OnOtherGhost*`）、5分後の返事（`OnAITalk` `OnCommunicate` `OnFileDrop2`）、消滅（`OnVanish*`）、OS の様子（`OnSessionLock/Unlock` `OnSysSuspend/Resume` `OnBattery*` `OnScreenSaverEnd` `OnWindowState*`）、更新・インストール（`OnUpdate*` `OnInstall*`）、終了の引き延ばし（`OnClose` `OnCloseAll`、`ATO5_FAREWELL`）、二度寝（`ATO5_NAP_*`。寝相の寝返り `ATO5_ROLL`、置き時計ゅうの蹴り出し `ATO5_KICK`）、マウスとキー（`OnMouseDoubleClick` `OnMouseMove` `OnMouseWheel` `OnMouseDrag*` `OnKeyPress`）、毎秒の状態機械（`OnSecondChange`）、時報（`OnHourTimeSignal`、`ATO5_SNOOZE`）、トーク（`ATO5_TALK` など）、右クリックメニューの見た目（`OnMouseDown` が押されたキャラを `ato5_menu_scope` に覚え、`On_menu.*` が `ATO5_MENU_FILE` / `ATO5_MENU_COLOR` で \0 用と \1 用を返し分ける。配置とフォントは `ghost/master/descript.txt`）。記録帳（`ATO5_DB`、借金帳 `ATO5_DEBT_*`、ユーザーの遅刻帳 `ATO5_LATE_*` と相殺 `ATO5_SETTLE_TALK`、いつものお帰り `ATO5_HABIT_*`）、トレイのアイコン（`ATO5_TRAY`）、トレイからの通知（`ATO5_NOTIFY`、`OnTrayBalloonClick`）、Windows Update（`OnOSUpdateInfo`、`ATO5_OS_*`）はファイルの末尾 |
+| `ghost/master/main.dic` | すべて。起動（`OnFirstBoot` `OnBoot` `OnGhostChanged` `OnGhostCalled` `OnVanished`。共通処理は `ATO5_BOOT`、あいさつは `ATO5_GREETING`）、切り替え（`OnGhostChanging`）、呼び出し（`OnGhostCalling` `OnGhostCallComplete`。Claudia のときだけ話す。Claudia に会う前の身支度は `ATO5_DRESS_UP`）、ほかのゴースト（`OnOtherGhost*`）、5分後の返事（`OnAITalk` `OnCommunicate` `OnFileDrop2`）、消滅（`OnVanish*`）、OS の様子（`OnSessionLock/Unlock` `OnSysSuspend/Resume` `OnBattery*` `OnScreenSaverEnd` `OnWindowState*`）、更新・インストール（`OnUpdate*` `OnInstall*`）、終了の引き延ばし（`OnClose` `OnCloseAll`、`ATO5_FAREWELL`）、二度寝（`ATO5_NAP_*`。寝相の寝返り `ATO5_ROLL`、置き時計ゅうの蹴り出し `ATO5_KICK`）、マウスとキー（`OnMouseDoubleClick` `OnMouseMove` `OnMouseWheel` `OnMouseDrag*` `OnKeyPress`。ダブルクリックの候補は、お嬢が `ATO5_POKE_*`、置き時計ゅうが `ATO5_CLOCK_POKE` `ATO5_CLOCK_DIAL` `ATO5_CLOCK_KNOB` `ATO5_CLOCK_CLOSING*` `ATO5_CLOCK_NAPPING`、眠りかけが `ATO5_NAP_LINE`）、毎秒の状態機械（`OnSecondChange`）、時報（`OnHourTimeSignal`、`ATO5_SNOOZE`）、トーク（`ATO5_TALK` など）、右クリックメニューの見た目（`OnMouseDown` が押されたキャラを `ato5_menu_scope` に覚え、`On_menu.*` が `ATO5_MENU_FILE` / `ATO5_MENU_COLOR` で \0 用と \1 用を返し分ける。配置とフォントは `ghost/master/descript.txt`）。記録帳（`ATO5_DB`、借金帳 `ATO5_DEBT_*`、ユーザーの遅刻帳 `ATO5_LATE_*` と相殺 `ATO5_SETTLE_TALK`、いつものお帰り `ATO5_HABIT_*`）、トレイのアイコン（`ATO5_TRAY`）、トレイからの通知（`ATO5_NOTIFY`、`OnTrayBalloonClick`）、Windows Update（`OnOSUpdateInfo`、`ATO5_OS_*`）はファイルの末尾 |
 
 新しいイベントに反応させるときに書く場所: `main.dic`。関数・変数は `ATO5_` / `ato5_` で始める。状態変数は起動のたびに `ATO5_INIT` で初期化する（新しい状態変数もここに足す）。起動の入口（`OnBoot` など）は、どれも `ATO5_BOOT` を通す（通さないと、前回の `ato5_close_until` などが残って、起動直後に自分で終了してしまう）。
 
@@ -79,6 +79,37 @@
 - 自分から Claudia を呼ぶとき（`OnGhostCalling`、`OnGhostCallComplete`）は、寝ぼけていて誰を呼んだのか気づいていない。呼ばれた Claudia も、見なかったことにする（Claudia 側の `OnGhostCalled_あと5分ちゃん`）。
 - Claudia 側にも対応する台詞がある（`GitHub\claudia` の `yaya_change.dic` の「あと5分ちゃん」の節と、`yaya_aitalk.dic` のミニュエットの話）。Claudia は友人を「ミニュエットさん」と呼び、正体に気づいているのかいないのかは、はっきりさせない。設定を変えるときは両方をそろえる。
 
+### 寝室の設定（表に出さない背景）
+
+トークの材料にする設定。台詞で設定そのものを説明しない（「わたくしのナイトキャップは3代目で……」と語らせるのではなく、そうだと知っている人の台詞にする）。上の「裏設定」と違って、正体に結びつかないので、ダブルクリックの反応やふだんのトークで自由に使ってよい。ただし、家名・本名・社交界・夜会・お茶会・Claudia には、ここからつなげない（つなげてよいのは、上の決められた場所だけ）。
+
+- **寝室**: 邸宅の奥の、東向きの部屋。朝日が差し込むのが悩みで、カーテンは二重、さらに天蓋のカーテンも閉める。ユーザーは、この部屋にうっかり通されてしまった共犯者で、お嬢の寝起きを見ている2人目の証人（1人目は置き時計ゅう）。
+- **お嬢の朝**: 侍女が三度起こしに来る。一度目も二度目も「あと5分」。三度目には、侍女はお嬢を寝かせたまま髪を巻き始める。お嬢が自分で起きた記録はない（ゅうの記録による）。
+  - 侍女は出してよいが、名前は付けない。台詞では「侍女」とだけ呼ぶ。
+  - 「縦ロールを巻くのは侍女」の話は、Claudia 側の「サンク家の侍女の手癖」とつながる。寝室の話としてだけ使い、Claudia にはつなげない。
+- **ナイトキャップ**: 桃色で、白い綿のぼんぼんが付いている。これがないと眠れない。小さいころから同じ型で、いまのは3代目。眠れないときは、ぼんぼんを握る。
+- **髪**: 紫の縦ロールは、寝ている間に侍女が巻く。お嬢は自分では巻けない。寝相が悪いので、朝には1本くらいほどけている。頭のてっぺんのアホ毛だけは、何をしても直らない（本人は「寝癖ではなく、生まれつきの気品」と言い張る）。
+- **パジャマ**: 水色で、白い丸襟が付いている。ボタンは5つ。いちばん下の1つは、たいてい掛け違えている。
+- **ピンクの目覚まし時計**: お嬢がいつも抱えている、彼女自身の時計。「わたくしの時計」と呼ぶのはこちら。
+  - 針は5分進めてある。本人いわく早起きのため。実際は、それを見て「まだ5分ある」と逆算する。
+  - ベルを鳴らす槌は、お嬢が外してしまったので、鳴らない。
+  - 置き時計ゅうからは「鳴ラナイ目覚マシハ、目覚マシチャウ」と見下されている。お嬢は、ゅうの針も5分進めようとして、いつも失敗する（`ATO5_TALK` の「5分進めてありますの」の話）。
+- **枕**: 白い大きな枕を、いつも左手で引きずっている。寝室の外へ出るときも離さない。同梱バルーンのお嬢の吹き出しは、この枕のカバー。
+- **スリッパ**: 白いもこもこ。左右を逆に履いていることが多い。
+- **置き時計ゅう**:
+  - 木の置き時計。百年ほど前からこの家にあり、一度も止まったことも、1秒狂ったこともない（Claudia 側の「由緒ある時計」）。
+  - お嬢が幼いころ、母君が「見張り」として寝室に置いた。だから、ゅうは「オ嬢ノ時計チャウ。見張リヤ」と言う。お嬢の寝坊の記録と、「あと5分」の借金帳を、自分の判断で付けている。
+  - 頭のてっぺんの丸い飾りは、ボタンに見える。お嬢は寝ぼけてスヌーズボタンだと思って押すが、ただの飾り。ゅうにはベルもスヌーズもない。時刻は、話して知らせるだけ。
+  - 偽関西弁は、ゅうを作った時計職人の口癖がうつったものだと本人は言う。本当かどうかは、わからない。
+  - お嬢に厳しいが、嘘はつかず、お嬢が眠っている間の様子も正直に話す。口には出さないが、お嬢を見捨てない。
+  - ユーザーには丁寧（「ユーザー様」）で、2人目の証人として、少し仲間意識がある。
+- **お嬢の好きなもの**: 二度寝、枕、雨の朝（起きなくてよい気がする）、午後の紅茶と焼き菓子、日曜日。
+- **お嬢の嫌いなもの**: 朝日、月曜日、カーテンを開ける音、ベルの音。
+- **お嬢の得意なこと**: 寝たまま返事をすること。それと、5分ぴったりで一度目を覚ます体内時計。これだけは、ゅうも「正確」と認めている（すぐまた寝るが）。
+- **お嬢の苦手なこと**: 自分で髪を巻くこと、早起き、計算（いつも自分に有利に間違える。`ATO5_SETTLE_TALK`）。
+
+ダブルクリックの反応は、当たり判定ごとに、ここから材料を取る: `Face`（ほっぺ、寝癖、鼻ちょうちん、よだれの跡）、`Bust`（パジャマのボタン、丸襟、ピンクの目覚まし時計）、`Head`（ナイトキャップ、ぼんぼん、縦ロール、アホ毛）、`Pillow`（枕）、`Feet`（スリッパ）。置き時計ゅうは、`ClockFace`（顔）、`Dial`（文字盤と針）、`Knob`（頭の丸い飾り。ボタンではない）。
+
 シェルは `shell/master/`（`\0` は 231x460、`\1` は 117x160。32bit RGBA PNG、`seriko.use_self_alpha,1`）。`\0` はナイトキャップ、紫の縦ロール、水色のボタン付きパジャマ、ピンクの目覚まし時計と枕を持った姿。`\1` は点の目と横一文字の口の、木の置き時計（gpt-image で生成し、アルファを 128 で 2 値化してから box で縮小した。生成画像は本体がわずかに半透明で、周りに薄い光の輪が出るため。lanczos で縮小すると縁の外に薄い輪が出る）。
 
 0〜9 と 25 は UKADOC の「サーフェスIDの割り振り」（事実上の標準）に合わせる。このゴースト独自の表情は 20〜24。0 と 30（正装）以外はすべて、surface0 の顔の部分だけを gpt-image で描き直し、surface0 に合成したもの。合成は `devtools/face/compose-face.py`（Python）で、生成画像を surface0 に位置合わせし、surface0 と違うところだけを貼る（3 と 7 は汗と怒りマークのぶん、範囲を右上に広げてある）。生成元は `devtools/face/src/`（20 は前の段階の全身の絵から、ほかは surface0 の頭部を描き直したもの）で、`python devtools/face/compose-face.py --all` で全部を作り直せる。新しい表情も同じ方法で足す（手順は `devtools/README.md`。`devtools/` は nar に入らない）。21 を変えたら `make-icon.ps1` と `make-menu.ps1`、20 を変えたら `make-thumbnail.ps1` も実行する。
@@ -105,8 +136,8 @@
 | 10 | `\1` | 置き時計ゅうの素。点の目、横一文字の口 | 時報、残り時間、普段の台詞 |
 | 11 | `\1` | 刮目。目を丸く見開く（10 の顔だけを差し替えたもの） | ツッコミ、呆れ |
 
-- 当たり判定（`surfaces.txt` の `collision`、surface0-9, 20-25 共通。surface30 は同じ名前で座標だけ別。先に書いたものが優先）: `Face`（顔）、`Bust`（胴体）、`Head`（ナイトキャップと髪。いちばん奥の大きな範囲で、なでると眠る `OnMouseMove` が使う）。名前と順番は辞書が使うので変えない。`\1`（surface10, 11 共通）は `ClockFace`（顔）と `Dial`（文字盤）。`\0` と同じ名前にしない（`Head` のなでなどが時計に効いてしまう）。マウスのイベントは Reference3 で `\0` と `\1` を分ける（`OnMouseDoubleClick` の `\1` は `ATO5_CLOCK_POKE` など、`OnMouseWheel` は `\1` では何もしない、`OnMouseDragEnd` の `\1` は時計の一言）。
-- ツールチップ（`surfaces.txt` の `sakura.tooltips` / `kero.tooltips`）: Face / Bust / Head と ClockFace / Dial に、さわったときの注意書き。名前ごとなので、正装の surface30 でも同じ文が出る（Bust は「パジャマのボタン」のまま。正装は一瞬なので許している）
+- 当たり判定（`surfaces.txt` の `collision`、surface0-9, 20-25 共通。surface30 は同じ名前で座標だけ別。先に書いたものが優先）: `Face`（顔）、`Bust`（胴体）、`Head`（ナイトキャップと髪。いちばん奥の大きな範囲で、なでると眠る `OnMouseMove` が使う）、`Pillow`（左手で引きずっている枕）、`Feet`（スリッパ）。`Pillow` と `Feet` は surface30 には無い（正装には枕もスリッパも無い）。名前と順番は辞書が使うので変えない。`\1`（surface10, 11 共通）は `ClockFace`（顔）、`Dial`（文字盤）、`Knob`（頭のてっぺんの丸い飾り）。`\0` と同じ名前にしない（`Head` のなでなどが時計に効いてしまう）。マウスのイベントは Reference3 で `\0` と `\1` を分ける（`OnMouseDoubleClick` の `\1` は `ATO5_CLOCK_POKE` / `ATO5_CLOCK_DIAL` / `ATO5_CLOCK_KNOB` など、`OnMouseWheel` は `\1` では何もしない、`OnMouseDragEnd` の `\1` は時計の一言）。
+- ツールチップ（`surfaces.txt` の `sakura.tooltips` / `kero.tooltips`）: Face / Bust / Head と ClockFace / Dial に、さわったときの注意書き（Pillow / Feet / Knob には付けない）。名前ごとなので、正装の surface30 でも同じ文が出る（Bust は「パジャマのボタン」のまま。正装は一瞬なので許している）
 - surface30 の元画像は `devtools/dress/dress-source.png`（gpt-image が surface0 を 768x1536 に拡大した絵を編集したもの）。`image.ps1 edit dress-source.png 'threshold 128' 'resize 231x462 filter=box' 'crop 0,1,231,460'` で作った。
 - 画像がない番号、トークで使わないサーフェス（アニメーション用の部品など）: 101（瞬きのパーツ。目だけ）、102（口パクのパーツ。口だけ）、201-203（Zzz のパーツ）
 - シェルの一覧（`shell/` 以下と、その作者）: `master`（Claudia。画像は gpt-image で生成）
@@ -114,6 +145,8 @@
 ## トークの書き方
 
 - トークは `\0\s[n]` で始め、`\e` で終える（置き時計ゅうだけが答える短い反応は `\1\s[10]` で始めてよい）。間は `\w9` を重ねて取る。1 文ごとに `\n` で改行し、話題の切れ目は `\n\n`。
+- 吹き出しには、キャラクターが話す言葉だけを書く。カッコ書きのト書きや地の文（「（また5分延びたようですわ）」「（ぽちっ）」）、箇条書きの説明、使い方の注意書きは書かない。使い方がわかりにくくなる不便さも、嫌ゴの持ち味として受け入れる（作者の方針）。伝えたいことがあれば、キャラクターの台詞にする（延びた時間は置き時計ゅうが告げる、など）。終了を止める方法（SSP の強制終了）、`\![open,readme]`、ふつうモードのアンカーは、安全のために残す。物音は、置き時計ゅうが実況する形なら使ってよい（`ATO5_DRESS_UP`）。
+- ダブルクリックは、このゴーストでいちばん多い反応。候補は、当たり判定と状態（起きている、二度寝中、終了待ち）ごとの関数に分けてあり、材料は「寝室の設定」から取る。決まり文句（「……あと5分したら〜ますわ」）で落とすのは一部にとどめ、表情、置き時計ゅうのツッコミ、話の形を散らして、飽きないようにする。`\1` の候補は、後ろにふつうモードのアンカーが 2 行付くので、ゅうの台詞を（`\n\n` の空行も含めて）3 行までにし、どの候補でもゅうに話させる。
 - 表情は台詞の頭で切り替える（眠いときは 20、寝ているときは 21、あわてると 22、拗ねると 23、勝ち誇ると 24。標準の 1-9 は表のとおり）。寝ている間の表情は `ATO5_FACE` が返す（21）。
 - 「あと5分」で何かを引き延ばす台詞にする。高慢だが、どこか甘えん坊。
 - 同梱バルーンに入るのは、1 行に全角 29 文字（半角は 0.5 文字）、`\0` は 11 行、`\1` は 5 行（`\n\n` の空行も 1 行に数える）。1 文がこれを超えると途中で折り返すので、長い文は読点のところで `\n` を入れて分ける。
