@@ -43,7 +43,7 @@ $characters = @(
     @{
         Prefix = 'menu_'
         Name = 'Ato 5 fun'
-        Figure = 'shell\master\surface21.png'
+        Figure = 21
         FigH = 300
         FigAlpha = 0.16
         Clock = $false
@@ -59,7 +59,7 @@ $characters = @(
     @{
         Prefix = 'menu_clock_'
         Name = 'Okidokei-yu'
-        Figure = 'shell\master\surface10.png'
+        Figure = 10
         FigH = 150
         FigAlpha = 0.18
         Clock = $true
@@ -94,6 +94,14 @@ function Open-Image($path) {
     $g.Dispose()
     $src.Dispose()
     return $bmp
+}
+
+# A surface as SSP composes it (the faces are surface0 with a face part; see devtools/flatten-surface.py)
+function Get-Surface([int]$n) {
+    $tmp = Join-Path $env:TEMP "ato5fun-menu-surface$n.png"
+    & python (Join-Path $root 'devtools\flatten-surface.py') $n $tmp
+    if ($LASTEXITCODE -ne 0) { throw 'flatten-surface.py failed (it needs Python 3 with Pillow)' }
+    return $tmp
 }
 
 function Draw-Faint($g, $img, $dx, $dy, $dw, $dh, $alpha) {
@@ -244,7 +252,7 @@ $OutDir = (Resolve-Path $OutDir).Path
 $png = [System.Drawing.Imaging.ImageFormat]::Png
 
 foreach ($ch in $characters) {
-    $fig = Open-Image (Join-Path $root $ch.Figure)
+    $fig = Open-Image (Get-Surface $ch.Figure)
 
     $bmp = New-Ground $ch $fig $ch.Ground $false
     $bmp.Save((Join-Path $OutDir ($ch.Prefix + 'background.png')), $png)

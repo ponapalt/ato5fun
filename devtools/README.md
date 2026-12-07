@@ -1,8 +1,10 @@
 # 表情の増やし方（顔だけ差し替え方式）
 
-あと5分ちゃんのシェルの表情（surface1〜9、20〜25）は、どれも **surface0 の顔の部分だけを画像生成 AI で描き直し、surface0 に貼り付けたもの** です。髪、帽子、体、時計、枕は surface0 と 1 ドットも変わりません。新しい表情も、同じ方法で足せます。
+あと5分ちゃんのシェルの表情（surface1〜9、20〜25）は、どれも **surface0 の顔の部分だけを画像生成 AI で描き直したもの** です。シェルに入っているのは、surface0 と、顔の部品 `shell/master/face<N>.png`（左上を surface0 の左上にそろえ、顔のまわり以外は透明。右と下の透明な部分は切り落としてある）だけで、`surfaces.txt` の `element` で SSP が重ねます。髪、帽子、体、時計、枕は surface0 そのものなので、surface0 の顔の外を直せば、全部の表情に効きます。新しい表情も、同じ方法で足せます。
 
-各表情の生成元の画像は `devtools/face/src/surface<N>.png` にあります（20 だけは、前の段階の全身の絵 1024x1536 から作ったもの。ほかは手順 2 の `head.png` を描き直した 1024x1024）。合成のしかたを直したら、`python devtools/face/compose-face.py --all` で全部を作り直せます（表情ごとの設定は `compose-face.py` の `RECIPES`）。
+表情を 1 枚の絵として見たいとき（アイコン、メニュー、サムネイルを作る道具も、これを使います）は、`python devtools/flatten-surface.py <番号> <出力.png>` で、`surfaces.txt` の `element` どおりに重ねた画像を作れます。置き時計ゅうの 11（刮目）も、surface10 に目の部品 `face11.png` を重ねたものです（10 と違う画素をそのまま切り出したもの。生成元はありません）。
+
+各表情の生成元の画像は `devtools/face/src/surface<N>.png` にあります（20 だけは、前の段階の全身の絵 1024x1536 から作ったもの。ほかは手順 2 の `head.png` を描き直した 1024x1024）。20 は髪で位置を合わせると顔の中身が 5 ドットほど下にずれるので、目と口だけを 5 ドット上げてから部品にしています（`RECIPES` の `nudge` と `NUDGE_AREAS`）。さらに、あごと頬の輪郭のまわりは、消しマスク `devtools/face/src/surface20-erase.png` で部品から外し、surface0 の線を使っています（`RECIPES` の `erase`。グレースケールで、255 のところは部品を消し、0 のところは残します。左上はサーフェスの左上）。部品を手で直したくなったら、`face<N>.png` を直接いじらず、このような消しマスクを作って `erase` に書きます（直接いじると、`--all` で消えてしまいます）。合成のしかたを直したら、`python devtools/face/compose-face.py --all` で全部の部品を作り直せます（表情ごとの設定は `compose-face.py` の `RECIPES`）。
 
 このフォルダ（`devtools/`）は開発用です。nar にもネットワーク更新にも入りません（`.narignore`）。
 
@@ -13,7 +15,7 @@
   - Claude Code にプラグインとして入っていれば、自動で見つけます。
   - 見つからないときは `-ImageTool <image.ps1 のパス>` を付けるか、環境変数 `UKAGAKA_IMAGE_PS1` に設定します。
 - 画像を編集できる画像生成 AI（このシェルは gpt-image で作りました。ほかの AI でもかまいません）
-- 手順 4 の合成に、Python 3 と `numpy`、`opencv-python`、`Pillow`（`pip install numpy opencv-python pillow`）
+- 手順 4 の合成と `flatten-surface.py` に、Python 3 と `numpy`、`opencv-python`、`Pillow`（`pip install numpy opencv-python pillow`。`flatten-surface.py` は `Pillow` だけ）
 
 ## 手順
 
@@ -67,16 +69,16 @@ of the head, white background. Do not move or redraw anything outside the face
 - 生成元は `devtools/face/src/surface<N>.png` に保存しておきます。
 - 顔の外（髪の上など）に描かれた記号は、次の手順で切り落とされます。怒りマークや汗を残したいときは、手順 4 の `-ExtraMask` を使います。音符などの記号は描かせないほうが無難です。
 
-### 4. 顔だけを貼り付ける（compose）
+### 4. 顔の部品を作る（compose）
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File devtools/make-face.ps1 compose -Generated <生成した画像.png> -Surface 26
 ```
 
-`devtools/face/compose-face.py`（Python）を呼んで、次の処理をして `shell/master/surface26.png` を書き出します。
+`devtools/face/compose-face.py`（Python）を呼んで、次の処理をして、顔の部品 `shell/master/face26.png` を書き出します。
 1. 生成した画像を元の位置（40,20 から 176x176）に戻し、顔の周りの髪・帽子・襟を手がかりに、surface0 へ精密に位置合わせする（ECC。4 倍の大きさで合わせてから縮小）
 2. surface0 と違うところだけをマスクにする（顔の範囲の中だけ）。新しい顔の線と、新しい顔には無い surface0 の線（元の眉や目）の両方が入るので、surface0 の眉や目が透けて二重になることがない
-3. マスクの芯は不透明のまま貼り、ぼかしは外側の、両方の画像が一致しているところだけに入れる
+3. マスクを部品のアルファにする。芯は不透明で、ぼかしは外側の、両方の画像が一致しているところだけに入れる。マスクの外は透明で、右と下の透明な列・行は切り落とす（左上は surface0 の左上のままなので、`0,0` に重ねられる）
 
 最後に 1 行の JSON を出します。`shift` は位置合わせで動かした量（ピクセル）で、ふつうは 0.2 以下です。大きいときは、生成で頭の位置や前髪がずれています。`changed` は surface0 と違う範囲、`ghost_px` は「surface0 の線が透けて残った画素」で、0〜数個なら問題ありません。
 
@@ -84,14 +86,24 @@ powershell -NoProfile -ExecutionPolicy Bypass -File devtools/make-face.ps1 compo
   ```
   ... compose -Generated <png> -Surface 7 -ExtraMask '138,56,26,28'
   ```
-- **試しに作る**: `-Out <別の場所.png>` で、シェルの外に書き出せます。
+- **試しに作る**: `-Out <別の場所.png>` で、部品ではなく、surface0 に重ねた 1 枚の絵をシェルの外に書き出せます。
 - **作り直す**: すでにある番号には書き込みません。上書きするときは `-Force` を付けます。
 
 拡大して（手順 6 の `dump-surface.ps1 -Compare HEAD` など）、継ぎ目、前髪の房の二重、眉の分岐、顔の外に残った描きかけの線がないか確かめます。前髪や眉が二重になるのは、たいてい生成で前髪がずれたときです。合成をいじるより、手順 3 で前髪を保つよう念を押して作り直すほうが早いです。
 
 ### 5. シェルの設定に足す
 
-`shell/master/surfaces.txt` の当たり判定は、全表情で共通です。新しい番号を次の行に足します。足さないと、その表情のときだけ、頭をなでても眠らなくなります。つついたときの反応も、顔・胴体・頭の区別がなくなります。
+`shell/master/surfaces.txt` に、部品を重ねる定義を足します（ほかの表情の `surface.append` と同じ形）。
+
+```
+surface.append26
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face26.png,0,0
+}
+```
+
+当たり判定は、全表情で共通です。新しい番号を次の行にも足します（`surface.append` は、すでに定義のあるサーフェスにしか効かないので、こちらは必ず足します）。足さないと、その表情のときだけ、頭をなでても眠らなくなります。つついたときの反応も、顔・胴体・頭の区別がなくなります。
 
 ```
 surface0,1,2,3,4,5,6,7,8,9,20,21,22,23,24,25,26

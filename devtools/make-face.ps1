@@ -5,14 +5,15 @@
 #                (the input image for an image generation AI such as gpt-image)
 #   2. (outside this script) let the AI redraw only the facial expression of that image
 #   3. compose : register the generated image to surface0, mask where the face changed,
-#                and paste it onto surface0 -> shell/master/surface<N>.png
+#                and write that face as a part -> shell/master/face<N>.png
 #                (done by devtools/face/compose-face.py; Python 3 with numpy, opencv-python, Pillow)
+#   4. (by hand) add surface.append<N> to surfaces.txt: element0 surface0.png, element1 face<N>.png
 #
 # Usage (from anywhere; paths are relative to the ghost root):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File devtools/make-face.ps1 prepare
 #   powershell -NoProfile -ExecutionPolicy Bypass -File devtools/make-face.ps1 compose -Generated <png> -Surface 10
 #   ... compose -Generated <png> -Surface 7 -ExtraMask '138,56,26,28'   (also keep an anger mark / sweat drop)
-#   ... compose -Generated <png> -Surface 5 -Out <png>                  (write somewhere else to try)
+#   ... compose -Generated <png> -Surface 5 -Out <png>                  (the composed surface, to try it)
 #
 # prepare needs scripts/image.ps1 of the ukagaka-developer skill. It is found in the Claude Code plugin
 # cache, or give it with -ImageTool <path> or the environment variable UKAGAKA_IMAGE_PS1.

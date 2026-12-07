@@ -48,7 +48,11 @@ Invoke-Image @('edit', 'shell/master/surface0.png', '-Out', (Join-Path $out 'awa
 # nap (frames: no z, z, zZ, zZz)
 $frames = @()
 $f0 = Join-Path $work 'nap0.png'
-Invoke-Image @('edit', 'shell/master/surface21.png', '-Out', $f0, $crop, $size)
+# surface21 is surface0 with a face part (element in surfaces.txt); flatten it into one image first
+$s21 = Join-Path $work 'surface21.png'
+& python (Join-Path $root 'devtools\flatten-surface.py') 21 $s21
+if ($LASTEXITCODE -ne 0) { throw 'flatten-surface.py failed (it needs Python 3 with Pillow)' }
+Invoke-Image @('edit', $s21, '-Out', $f0, $crop, $size)
 $frames += $f0
 foreach ($i in 1..3) {
 	# the z parts (64x64) at half size in the upper left corner, over the hair (edged in white to stand out)

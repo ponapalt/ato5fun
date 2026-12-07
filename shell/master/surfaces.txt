@@ -5,7 +5,7 @@ descript
 	version,1
 }
 
-// 231x460。どれも surface0 の顔だけを差し替えたもの
+// 231x460。どれも surface0 の顔だけを差し替えたもの (画像は surface0 と顔の部品。下の surface.append の element)
 // 標準 (UKADOC の「サーフェスIDの割り振り」の事実上の標準に合わせる):
 //   0=素 1=照れ 2=驚き 3=不安 4=落ち込み 5=微笑み 6=目閉じ 7=怒り 8=冷笑 9=照れ怒り 25=歌
 // このゴースト独自: 20=眠そう 21=寝顔 22=あわて顔 23=拗ね顔 24=高笑い
@@ -27,6 +27,98 @@ surface30
 	collision0,92,52,150,112,Face
 	collision1,82,118,165,250,Bust
 	collision2,40,0,200,140,Head
+}
+
+// 表情: surface0 に顔の部品 (face<N>.png。左上は surface0 の左上で、顔のまわり以外は透明。右と下の透明な部分は切り落としてある) を重ねる
+// 部品は devtools/face/compose-face.py が作る。1 枚の絵で見たいときは devtools/flatten-surface.py
+surface.append1
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face1.png,0,0
+}
+
+surface.append2
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face2.png,0,0
+}
+
+surface.append3
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face3.png,0,0
+}
+
+surface.append4
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face4.png,0,0
+}
+
+surface.append5
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face5.png,0,0
+}
+
+surface.append6
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face6.png,0,0
+}
+
+surface.append7
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face7.png,0,0
+}
+
+surface.append8
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face8.png,0,0
+}
+
+surface.append9
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face9.png,0,0
+}
+
+surface.append20
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face20.png,0,0
+}
+
+surface.append21
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face21.png,0,0
+}
+
+surface.append22
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face22.png,0,0
+}
+
+surface.append23
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face23.png,0,0
+}
+
+surface.append24
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face24.png,0,0
+}
+
+surface.append25
+{
+	element0,overlay,surface0.png,0,0
+	element1,overlay,face25.png,0,0
 }
 
 // 通常の顔: ときどき瞬きし、話すときは口が動く
@@ -60,7 +152,7 @@ sakura.tooltips
 	Head,なでると眠くなりますの。……あと5分だけ。
 }
 
-// 相方 (\1): 置き時計ゅう。117x160。10=素 11=刮目 (11 は 10 の顔だけを差し替えたもの)
+// 相方 (\1): 置き時計ゅう。117x160。10=素 11=刮目 (11 は surface10 に目の部品 face11.png を重ねたもの)
 // 当たり判定の名前は本体と別にする (Head のなでなどが時計に効かないように)
 // ClockFace: 顔 / Dial: 文字盤 / Knob: 頭のてっぺんの丸い飾り (ボタンではない)
 surface10,11
@@ -68,6 +160,12 @@ surface10,11
 	collision0,25,32,92,62,ClockFace
 	collision1,22,62,96,137,Dial
 	collision2,42,0,75,16,Knob
+}
+
+surface.append11
+{
+	element0,overlay,surface10.png,0,0
+	element1,overlay,face11.png,0,0
 }
 
 kero.tooltips

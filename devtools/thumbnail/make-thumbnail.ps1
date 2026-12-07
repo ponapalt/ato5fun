@@ -17,8 +17,8 @@
 param(
     [string]$Out = '',
     [int]$Width = 560,
-    [string]$Sakura = 'surface20.png',
-    [string]$Kero = 'surface10.png'
+    [int]$Sakura = 20,
+    [int]$Kero = 10
 )
 
 $ErrorActionPreference = 'Stop'
@@ -140,6 +140,13 @@ function Open-Image($path) {
     $pg.Dispose(); $src.Dispose()
     return $pm
 }
+# A surface as SSP composes it (the faces are surface0 with a face part; see devtools/flatten-surface.py)
+function Get-Surface([int]$n) {
+    $tmp = Join-Path $env:TEMP "ato5fun-thumbnail-surface$n.png"
+    & python (Join-Path $root 'devtools\flatten-surface.py') $n $tmp
+    if ($LASTEXITCODE -ne 0) { throw 'flatten-surface.py failed (it needs Python 3 with Pillow)' }
+    return $tmp
+}
 function Draw-Figure($img, [float]$cx, [float]$bottom, [float]$height) {
     $w = [float]($img.Width * $height / $img.Height)
     $attr = New-Object System.Drawing.Imaging.ImageAttributes
@@ -148,8 +155,8 @@ function Draw-Figure($img, [float]$cx, [float]$bottom, [float]$height) {
     $g.DrawImage($img, $dst, 0, 0, $img.Width, $img.Height, 'Pixel', $attr)
     $attr.Dispose()
 }
-$sak = Open-Image (Join-Path $root "shell\master\$Sakura")
-$ker = Open-Image (Join-Path $root "shell\master\$Kero")
+$sak = Open-Image (Get-Surface $Sakura)
+$ker = Open-Image (Get-Surface $Kero)
 $ground = 392
 $sh = 350
 Draw-Figure $sak 190 $ground $sh

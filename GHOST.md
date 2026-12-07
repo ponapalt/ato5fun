@@ -112,7 +112,7 @@
 
 シェルは `shell/master/`（`\0` は 231x460、`\1` は 117x160。32bit RGBA PNG、`seriko.use_self_alpha,1`）。`\0` はナイトキャップ、紫の縦ロール、水色のボタン付きパジャマ、ピンクの目覚まし時計と枕を持った姿。`\1` は点の目と横一文字の口の、木の置き時計（gpt-image で生成し、アルファを 128 で 2 値化してから box で縮小した。生成画像は本体がわずかに半透明で、周りに薄い光の輪が出るため。lanczos で縮小すると縁の外に薄い輪が出る）。
 
-0〜9 と 25 は UKADOC の「サーフェスIDの割り振り」（事実上の標準）に合わせる。このゴースト独自の表情は 20〜24。0 と 30（正装）以外はすべて、surface0 の顔の部分だけを gpt-image で描き直し、surface0 に合成したもの。合成は `devtools/face/compose-face.py`（Python）で、生成画像を surface0 に位置合わせし、surface0 と違うところだけを貼る（3 と 7 は汗と怒りマークのぶん、範囲を右上に広げてある）。生成元は `devtools/face/src/`（20 は前の段階の全身の絵から、ほかは surface0 の頭部を描き直したもの）で、`python devtools/face/compose-face.py --all` で全部を作り直せる。新しい表情も同じ方法で足す（手順は `devtools/README.md`。`devtools/` は nar に入らない）。21 を変えたら `make-icon.ps1` と `make-menu.ps1`、20 を変えたら `make-thumbnail.ps1` も実行する。
+0〜9 と 25 は UKADOC の「サーフェスIDの割り振り」（事実上の標準）に合わせる。このゴースト独自の表情は 20〜24。0 と 30（正装）以外はすべて、surface0 の顔の部分だけを gpt-image で描き直したもの。シェルには合成済みの画像を入れず、顔の部品 `face<N>.png`（左上を surface0 の左上にそろえ、顔のまわり以外は透明。右と下の透明な部分は切り落としてある）を、`surfaces.txt` の `surface.append<N>` の `element`（element0 が surface0.png、element1 が face<N>.png、どちらも overlay の 0,0）で SSP に重ねさせる。部品は `devtools/face/compose-face.py`（Python）が作る。生成画像を surface0 に位置合わせし、surface0 と違うところだけを部品にする（3 と 7 は汗と怒りマークのぶん、範囲を右上に広げてある）。生成元は `devtools/face/src/`（20 は前の段階の全身の絵から、ほかは surface0 の頭部を描き直したもの。20 は顔の中身が下にずれるので、目と口だけを 5 ドット上げて部品にし、あごと頬の輪郭のまわりは消しマスク `surface20-erase.png` で外して surface0 の線を使う）で、`python devtools/face/compose-face.py --all` で全部の部品を作り直せる。新しい表情も同じ方法で足す（手順は `devtools/README.md`。`devtools/` は nar に入らない）。表情を 1 枚の絵で見るときは `python devtools/flatten-surface.py <番号> <出力.png>`（アイコン、メニュー、サムネイルの道具もこれを使う）。21 を変えたら `make-icon.ps1` と `make-menu.ps1`、20 を変えたら `make-thumbnail.ps1` も実行する。surface0 を直したときは、顔の外だけなら部品はそのままでよいが、顔のまわりを変えたら `--all` で部品を作り直す。
 
 | 番号 | キャラクター | 表情・内容 | 使い方の例 |
 |---|---|---|---|
@@ -134,7 +134,7 @@
 | 25 | `\0` | 歌。目を閉じて口を開けて歌う | 子守唄、自作の歌 |
 | 30 | `\0` | 正装（レア）。整えた縦ロールにティアラ、すみれ色のドレスと白いレースの手袋で、手を前に組んで微笑む。姿がまるごと違う（surface0 の顔の差し替えではない）ので、瞬きと口パクはなく、当たり判定も別に書いてある | Claudia に会う前に、慌てて身支度したときだけ（`ATO5_DRESS_UP`）。ほかでは使わない |
 | 10 | `\1` | 置き時計ゅうの素。点の目、横一文字の口 | 時報、残り時間、普段の台詞 |
-| 11 | `\1` | 刮目。目を丸く見開く（10 の顔だけを差し替えたもの） | ツッコミ、呆れ |
+| 11 | `\1` | 刮目。目を丸く見開く（surface10 に目の部品 `face11.png` を `element` で重ねたもの） | ツッコミ、呆れ |
 
 - 当たり判定（`surfaces.txt` の `collision`、surface0-9, 20-25 共通。surface30 は同じ名前で座標だけ別。先に書いたものが優先）: `Face`（顔）、`Bust`（胴体）、`Head`（ナイトキャップと髪。いちばん奥の大きな範囲で、なでると眠る `OnMouseMove` が使う）、`Pillow`（左手で引きずっている枕）、`Feet`（スリッパ）。`Pillow` と `Feet` は surface30 には無い（正装には枕もスリッパも無い）。名前と順番は辞書が使うので変えない。`\1`（surface10, 11 共通）は `ClockFace`（顔）、`Dial`（文字盤）、`Knob`（頭のてっぺんの丸い飾り）。`\0` と同じ名前にしない（`Head` のなでなどが時計に効いてしまう）。マウスのイベントは Reference3 で `\0` と `\1` を分ける（`OnMouseDoubleClick` の `\1` は `ATO5_CLOCK_POKE` / `ATO5_CLOCK_DIAL` / `ATO5_CLOCK_KNOB` など、`OnMouseWheel` は `\1` では何もしない、`OnMouseDragEnd` の `\1` は時計の一言）。
 - ツールチップ（`surfaces.txt` の `sakura.tooltips` / `kero.tooltips`）: Face / Bust / Head と ClockFace / Dial に、さわったときの注意書き（Pillow / Feet / Knob には付けない）。名前ごとなので、正装の surface30 でも同じ文が出る（Bust は「パジャマのボタン」のまま。正装は一瞬なので許している）

@@ -11,3 +11,6 @@ updates2.dau
 updates.txt
 *.nar
 /build/
+
+# Python caches of the scripts in devtools/
+__pycache__/
