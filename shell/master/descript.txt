@@ -7,6 +7,6 @@ craftman,Claudia
 sakura.balloon.alignment,none
 sakura.balloon.offsetx,40
 sakura.balloon.offsety,10
-sakura.seriko.alignmenttodesktop,bottom
-kero.seriko.alignmenttodesktop,bottom
+sakura.seriko.alignmenttodesktop,free
+kero.seriko.alignmenttodesktop,free
 seriko.use_self_alpha,1
