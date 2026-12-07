@@ -17,7 +17,7 @@
 - 同梱バルーン `ato5fun/`（名前「あと5分ちゃん」）: ルートの `install.txt` の `balloon.directory,ato5fun` で nar に同梱する。ゴーストの更新からは `.updateignore` で外し、バルーン自身の更新ファイルは skill の `build-site.ps1` が `https://ponadocs.shillest.net/ato5fun/ato5fun/` に出す（バルーンの `descript.txt` の `homeurl`）。ゴーストの `descript.txt` の `balloon` / `default.balloon.path` で既定のバルーンにしている。`ato5fun/` の中身は `devtools/balloon/make-balloon.ps1` が作るので、直接は直さない（テキストは `devtools/balloon/text/`）
 - readme: `readme.md`（Markdown。`ghost/master/descript.txt` の `readme,readme.md`）
 - 元にしたテンプレートやゴースト: なし（新規作成）
-- SHIORI: YAYA（`yaya.dll` 6.8.6.0 = Tc608-6、YAYA 6）。文字コード: UTF-8
+- SHIORI: YAYA（`yaya.dll` 6.8.11.0 = Tc608-11、YAYA 6）。文字コード: UTF-8
 - YAYA の仕様書: https://yaya-shiori.github.io/yaya-docs/ （文法と関数は推測で書かず、ここで確かめる）
 
 ## ライセンス
