@@ -6,7 +6,8 @@
 //     SSP を強制終了すればいつでも止められる。
 //   * 起動して少しすると二度寝する。寝ている間は起こそうとするほど延びる (最大 UNIT*4)。
 //     寝ている間は、寝相が悪くて、今いるモニタの中を DVD プレーヤーの待ち受けのように転がり続け (端で反射する。ドラッグで止めても、30～60 秒後にまた転がる)、
-//     置き時計ゅうを隅へ蹴り出す。
+//     置き時計ゅうを隅へ蹴り出す。転がっている間は、カーソルから逃げる。
+//   * ときどき、起動しても布団から出てこない (5分後に自分で出てくる。布団をつつくほど延びる)。
 //     起き抜けは文字送りが遅い。
 //   * ユーザーがロック・スリープ・最小化・切り替えから5分で戻らないと、超過分を遅刻帳に付け、ときどき (自分に有利に間違えて) 相殺する。
 //   * タスクトレイから、何も知らせない通知を出す (1起動に2回まで)。
@@ -19,6 +20,7 @@
 //
 // サーフェス: 0=素 1=照れ 2=驚き 3=不安 4=落ち込み 5=微笑み 6=目閉じ 7=怒り 8=冷笑 9=照れ怒り 25=歌 (標準)
 //            20=眠そう 21=寝顔 22=あわて顔 23=拗ね顔 24=高笑い (このゴースト独自)
+//            30=正装 (身支度のときだけ) 40=布団 (起動したのに出てこないときだけ)
 //            相方 \1 の置き時計ゅう: 10=素 11=刮目
 
 // ネットワーク更新の取得先 (SHIORI resource "homeurl"。yaya-dic は On_<ID> を呼ぶ。descript.txt の homeurl とそろえる)
@@ -61,6 +63,14 @@ ATO5_INIT
 	ato5_bounce_bumps = 0	// この二度寝で、置き時計ゅうや他のゴーストの窓にぶつかった回数 (OnOverlap / OnOtherOverlap)
 	ato5_bounce_bumped = 0	// 最後にぶつかった (または見切れを直した) 時刻 (続けて何度も反応しないための間)
 	ato5_bounce_edge = 0	// この二度寝で、見切れの保険 (OnOffscreen) が働いた回数
+	ato5_bounce_flee = 0	// この二度寝で、カーソルから逃げた回数 (OnMouseMove。ATO5_FLEE_OK の上限)
+	ato5_bounce_fled = 0	// 最後にカーソルから逃げた時刻
+	ato5_bounce_flee_say = 0	// 1 なら、次の区間 (OnAto5BounceInit) に、逃げたときの寝言を添える
+	// 布団から出てこない起動 (ATO5_FUTON_*)
+	ato5_futon_until = 0	// 布団から出てくる予定の時刻。0 = 布団に入っていない
+	ato5_futon_start = 0	// 布団にこもり始めた時刻 (借金帳に付ける)
+	ato5_futon_shown = 0	// 1 なら、布団 (surface40) が表示された (OnSurfaceChange。そのあと別のサーフェスになったら、出てきたことにする)
+	ato5_futon_note = 0	// 布団の中から、次にひとこと言う時刻
 	ato5_close_until = 0
 	ato5_close_start = 0
 	ato5_bye = 0
@@ -203,10 +213,10 @@ ATO5_WHO
 	}
 }
 
-// 寝ているか、終了を待っているか、もう終了するところか (割り込みの反応を控えるとき)
+// 寝ているか、布団にこもっているか、終了を待っているか、もう終了するところか (割り込みの反応を控えるとき)
 ATO5_BUSY
 {
-	if ato5_nap_until > 0 || ato5_close_until > 0 || ato5_bye {
+	if ato5_nap_until > 0 || ato5_futon_until > 0 || ato5_close_until > 0 || ato5_bye {
 		1
 	}
 	else {
@@ -255,11 +265,14 @@ ATO5_SLOW
 	}
 }
 
-// 今の表情 (寝ている間は寝顔)
+// 今の表情 (寝ている間は寝顔、布団にこもっている間は布団)
 ATO5_FACE
 {
 	if ato5_nap_until > 0 {
 		21
+	}
+	elseif ato5_futon_until > 0 {
+		40
 	}
 	else {
 		0
@@ -341,6 +354,10 @@ OnBoot
 		// 自分で終了してから、すぐに起動された
 		_s = "\0\s[2]\w9ついさっき、お別れしたばかりですのに！\w9\n\s[20]あんなに時間をかけて、ちゃんと終了いたしましたのよ？\w9\n\s[24]……そんなに、わたくしに会いたかったんですの？\w9\n\s[1]しかたありませんわね。\e"
 	}
+	elseif !ATO5_NORMAL && ato5_rec_boots % 10 != 0 && RAND(4) == 0 {
+		// ときどき、布団から出てこない (5分後に、自分で出てくる)
+		_s = ATO5_FUTON_BEGIN
+	}
 	else {
 		// 起き抜けは、文字送りが遅い
 		_s = ATO5_SLOW(2) + ATO5_GREETING
@@ -373,6 +390,146 @@ ATO5_GREETING
 	}
 	else {
 		"\0\s[20]\w9ふあぁ……\w9おはようございます、ですわ。\n\s[0]\w9もう起きていますのよ？ 本当ですわ。\n\w9\w9…あと5分したら、ですけれど。\e"
+	}
+}
+
+//------------------------------------------------------------------------------
+// 布団から出てこない起動 (OnBoot のふだんのあいさつの代わりに、約 1/4。ふつうモードでは出ない)。
+// お嬢は貴族風の布団 (surface40) にこもったまま、5分後に自分で出てくる。何もしなければ必ず出てくる。
+// 布団をダブルクリックすると延びる (残りは最大 UNIT*4)。こもっている間は、ランダムトークも予定も止まる (ATO5_BUSY)。
+// 布団の中から話す台詞は、どれも \s[40] のまま話す。ほかのイベントの台詞で別のサーフェスになったら、
+// 起こされて出てきたことにする (OnSurfaceChange)
+//------------------------------------------------------------------------------
+
+// 布団にこもる。ATO5_BOOT の後に呼ぶ (起動直後の二度寝は、出てきてから入れ直す)
+ATO5_FUTON_BEGIN
+{
+	_now = ATO5_NOW()
+	ato5_futon_until = _now + ATO5_UNIT()
+	ato5_futon_start = _now
+	ato5_futon_shown = 0
+	ato5_futon_note = _now + 80 + RAND(40)
+	ato5_boot_nap_at = 0
+	ATO5_FUTON_OPEN
+}
+
+// 起動のあいさつ (布団の中から)。置き時計ゅうが、出てくる予定の時刻を言う
+ATO5_FUTON_OPEN : nonoverlap
+{
+	"\0\s[40]\1\s[10]ピ。起動シマシタ。\w9\nオ嬢ハ、布団カラ出テキマセン。\w9\0……あと5分……\w9\1\n\n\s[10]出テクル予定ハ、%(ATO5_CLOCK_AT(ato5_futon_until))デス。\e"
+	"\0\s[40]……ふあ。\w9\nおはようございます、ですわ。\w9\n……布団の中から、失礼いたしますわ。\w9\1\s[10]ピ。オ嬢ハ、起キテイマセン。\w9\n布団ノ中カラ、返事ヲシテイルダケデス。\w9\0\n\n……あと5分で、出ますわ。\w9\1\n\n\s[11]……%(ATO5_CLOCK_AT(ato5_futon_until))ヤナ。記録シタデ。\e"
+	"\0\s[40]\1\s[10]ピ。起動ヲ確認。\w9\n……オ嬢ノ姿ガ、アリマセン。\w9\0……ここに、おりますわ。\w9\n……布団の、中に。\w9\1\n\n\s[11]……ナンデ布団ゴト起動スルネン。\w9\0\n\n……出るのは、あと5分後ですわ。\e"
+	"\0\s[40]……あと5分、ですわ。\w9\n……今日は、この布団で、ご挨拶いたします。\w9\n……由緒ある布団ですのよ。\w9\1\s[10]ピ。……布団ニ、由緒ハアリマセン。\w9\n\s[11]金ノ房ガ、付イトルダケヤ。\e"
+}
+
+// 布団にこもっている間の毎秒の処理 (OnSecondChange から)。出てくる時刻になったら出てくる。ときどき、中からひとこと
+ATO5_FUTON_TICK
+{
+	_now = ATO5_NOW()
+	_s = ""
+	if _now >= ato5_futon_until {
+		_d = ATO5_SPAN(_now - ato5_futon_start)
+		void ATO5_FUTON_END
+		_s = ATO5_FUTON_OUT(_d)
+	}
+	elseif ato5_futon_note > 0 && _now >= ato5_futon_note {
+		ato5_futon_note = _now + 80 + RAND(40)
+		_s = ATO5_FUTON_MUMBLE(ato5_futon_until - _now)
+	}
+	_s
+}
+
+// 布団から出た (自分で出てきた・ほかの台詞で起こされた)。こもっていた時間を借金帳に付け、起動直後の二度寝を入れ直す。何も返さない
+ATO5_FUTON_END
+{
+	_now = ATO5_NOW()
+	if ato5_futon_start > 0 {
+		void ATO5_DEBT_ADD("futon", _now - ato5_futon_start)
+	}
+	ato5_futon_until = 0
+	ato5_futon_start = 0
+	ato5_futon_shown = 0
+	ato5_futon_note = 0
+	if !ATO5_NORMAL {
+		ato5_boot_nap_at = _now + 90 + RAND(60)
+	}
+	ato5_next_talk = _now + 150
+}
+
+// 自分で布団から出てきた。_argv[0] は、こもっていた時間 (ATO5_SPAN)。置き時計ゅうが、実際の時間を言う
+ATO5_FUTON_OUT : nonoverlap
+{
+	"\0\s[20]%(ATO5_SLOW(2))……ふあ。\w9\n\s[0]おはようございます、ですわ。\w9\n\s[24]約束どおり、5分で出てまいりましたわ！\w9\1\s[10]ピ。布団ニ、%(_argv[0])イマシタ。\e"
+	"\0\s[20]%(ATO5_SLOW(2))……ふあぁ。\w9\n\s[22]さ、寒いですわ！\w9\n\s[20]外は、こんなに寒いものでしたの？\w9\1\s[10]ピ。室温ハ、測レマセン。\w9\n布団ノ中ニ、%(_argv[0])デシタ。\e"
+	"\0\s[20]……ふあ。\w9\n\s[8]今の布団は、わたくしを守る城壁でしたの。\w9\n\s[24]城門を、開いて差し上げましたわ！\w9\1\s[11]ピ。……城壁ヤナクテ、布団ヤ。\w9\n\s[10]開クマデ、%(_argv[0])カカリマシタ。\e"
+	"\0\s[20]%(ATO5_SLOW(2))……ふあ。\w9\n\s[6]布団というのは、出る瞬間が、いちばん勇気が要りますの。\w9\n\s[0]わたくし、いま、勇気を出しましたわ。\w9\1\s[10]ピ。勇気ノ充填ニ、%(_argv[0])デス。\e"
+}
+
+// 布団の中からの、ひとこと (\e まで)。_argv[0] は出てくる予定までの秒。台詞の間、お嬢は \s[40] のまま
+ATO5_FUTON_MUMBLE : nonoverlap
+{
+	"\0\s[40]……もぞ……\w9\n……まだ、ですわ……\e"
+	"\1\s[10]ピ。布団ガ、動キマシタ。\w9\n出テクル予定マデ、アト%(ATO5_CLOCK_LEFT(_argv[0]))デス。\e"
+	"\0\s[40]……ぬくぬく……ですわ……\w9\1\s[11]ピ。……中ハ、見エマセン。\w9\n\s[10]声ダケハ、記録シマス。\e"
+	"\0\s[40]……侍女……？\w9\n……一度目……ですわね……\w9\n……あと5分……\w9\1\s[10]ピ。侍女ハ、来テイマセン。\e"
+	"\1\s[10]ピ。ユーザー様。\w9\n布団ヲ、ハガサナイデクダサイ。\w9\n\s[11]……ハガソウトシテモ、延ビルダケヤ。\e"
+	"\0\s[40]……ふふ……\w9\n……外は……寒そう……ですわ……\e"
+	"\0\s[40]……ぼんぼん……\w9\n……ちゃんと……出ていますわね……\w9\1\s[10]ピ。ナイトキャップノ先ダケ、出テイマス。\e"
+}
+
+// 布団をダブルクリックした (延びた分は、ときどき置き時計ゅうが ATO5_CLOCK_FUTON_EXT で告げる)。お嬢は \s[40] のまま
+ATO5_POKE_FUTON : nonoverlap
+{
+	"\0\s[40]……もぞ。\w9\n……つつかないで……くださいませ……\e"
+	"\0\s[40]……布団を……\w9\nはがそうとしても……\w9\n無駄ですわ……\e"
+	"\0\s[40]……あと5分……\w9\n……と、申しましたのに……\e"
+	"\0\s[40]……ここは……わたくしの……\w9\n……お城ですわ……\e"
+	"\0\s[40]……ノックは……\w9\n……三度目から……ですわ……\e"
+	"\0\s[40]……房に……さわらないで……\w9\n……金の糸が……ほつれますわ……\e"
+	"\0\s[40]……いま……出ようと……\w9\n……思っていたのに……\w9\n……出る気が……なくなりましたわ……\e"
+}
+
+// 置き時計ゅうが、布団から出てくる予定の延びた分を告げる (\e は付けない)。_argv: 0=延びた秒 1=残り (ATO5_CLOCK_LEFT)
+ATO5_CLOCK_FUTON_EXT
+{
+	if TOINT(_argv[0]) <= 0 {
+		"\w9\1\s[10]ピ。出テクル予定ハ、コレ以上延ビマセン。\w9\n残リ%(_argv[1])デス。"
+	}
+	else {
+		"\w9\1\s[10]ピ。出テクル予定ガ、%(ATO5_CLOCK_LEFT(_argv[0]))延ビマシタ。\w9\n残リ%(_argv[1])デス。"
+	}
+}
+
+// 布団にこもっている間の置き時計ゅう (延びない)。_argv: 0=残り 1=出てくる予定の時刻。
+// 置き時計ゅうの台詞は (\n\n の空行も含めて) 3 行まで (後ろにふつうモードのアンカーが 2 行付く)
+ATO5_CLOCK_FUTON : nonoverlap
+{
+	"\1\s[10]ピ。オ嬢ハ、布団ノ中デス。\w9\n出テクル予定マデ、アト%(_argv[0])デス。\e"
+	"\1\s[10]ピ。出テクル予定ハ、%(_argv[1])デス。\w9\n\s[11]……布団ヲツツイタラ、延ビルデ。\e"
+	"\1\s[10]ピ。布団ノ中ハ、観測デキマセン。\w9\n残リ%(_argv[0])デス。\w9\0\s[40]……覗かないで……くださいませ……\e"
+}
+
+// サーフェスが変わった (NOTIFY。何も返さない)。布団にこもっている間に、お嬢が布団 (40) 以外になったら、
+// ほかのイベントの台詞で起こされて出てきたことにする。起動直後の既定のサーフェスで誤って出てこないよう、
+// 布団が一度表示されてから見る。Reference2 (SSP) は「キャラID,サーフェス番号,幅,高さ」
+OnSurfaceChange
+{
+	if ato5_futon_until > 0 {
+		_c = 0
+		_n = TOINT(reference[0])
+		if reference[2] != "" {
+			_r = SPLIT(reference[2], ",")
+			_c = TOINT(_r[0])
+			_n = TOINT(_r[1])
+		}
+		if _c == 0 {
+			if _n == 40 {
+				ato5_futon_shown = 1
+			}
+			elseif _n >= 0 && ato5_futon_shown {
+				void ATO5_FUTON_END
+			}
+		}
 	}
 }
 
@@ -794,6 +951,9 @@ ATO5_NAP_BEGIN
 	ato5_bounce_bumps = 0
 	ato5_bounce_bumped = 0
 	ato5_bounce_edge = 0
+	ato5_bounce_flee = 0
+	ato5_bounce_fled = 0
+	ato5_bounce_flee_say = 0
 	ato5_bounce = IHASH()
 	ato5_next_dream = _now + 60 + RAND(60)
 	ato5_rec_naps += 1
@@ -1062,6 +1222,11 @@ OnAto5BounceInit
 					ato5_bounce_corner = 0
 					_s += ATO5_BOUNCE_CORNER(ato5_bounce_hits)
 				}
+				elseif ato5_bounce_flee_say == 1 {
+					// カーソルから逃げた (ATO5_FLEE)。寝言を添える
+					_s += ATO5_FLEE_LINE(ato5_bounce_flee)
+				}
+				ato5_bounce_flee_say = 0
 				_s += "\e"
 				_ok = 1
 			}
@@ -1467,6 +1632,83 @@ OnOffscreen
 	_s
 }
 
+//------------------------------------------------------------------------------
+// 転がって寝ている間は、カーソルから逃げる (OnMouseMove。寝ているのに、起こしに来た手をよける)。
+// カーソルがお嬢の窓の上を動いたら、カーソルと反対の向きへ、少し速く転がり直す (横は毎秒 90、縦は 60 ピクセルまで)。
+// 1 回の二度寝に ATO5_FLEE_MAX 回まで、4 秒以上あけて逃げる (それを過ぎれば、つかまえてドラッグで止められる)。
+// 応答のスクリプトは話を切るので、終了待ちと終了すると決めた後は逃げない
+//------------------------------------------------------------------------------
+
+ATO5_FLEE_MAX
+{
+	10
+}
+
+// 今、カーソルから逃げてよいか (転がっている区間の最中か、ぶつかった後の間で、上限と間を守っているとき)
+ATO5_FLEE_OK
+{
+	_now = ATO5_NOW()
+	if ato5_nap_until > 0 && ato5_bounce_at > 0 && ato5_bounce_off == 0 && ato5_close_until == 0 && !ato5_bye && ato5_bounce_flee < ATO5_FLEE_MAX && _now - ato5_bounce_fled >= 4 && _now - ato5_bounce_bumped >= 2 && TOINT(ato5_bounce["vx"]) != 0 && TOINT(ato5_bounce["vy"]) != 0 {
+		1
+	}
+	else {
+		0
+	}
+}
+
+// カーソルから逃げる。_argv: 0, 1 = カーソルの位置 (お嬢の窓のローカル座標。サーフェスは 231x460)。
+// 向きと速さを変えて止め、窓の位置を問い合わせる (応答の OnAto5BounceInit が、今の位置から次の区間を出し、寝言を添える)
+ATO5_FLEE
+{
+	_avx = TOINT(ato5_bounce["vx"])
+	if _avx < 0 {
+		_avx = -_avx
+	}
+	_avy = TOINT(ato5_bounce["vy"])
+	if _avy < 0 {
+		_avy = -_avy
+	}
+	_avx = _avx * 3 / 2
+	if _avx > 90 {
+		_avx = 90
+	}
+	_avy = _avy * 3 / 2
+	if _avy > 60 {
+		_avy = 60
+	}
+	// カーソルが窓の中心より左なら右へ、上なら下へ
+	if TOINT(_argv[0]) < 115 {
+		ato5_bounce["vx"] = _avx
+	}
+	else {
+		ato5_bounce["vx"] = -_avx
+	}
+	if TOINT(_argv[1]) < 230 {
+		ato5_bounce["vy"] = _avy
+	}
+	else {
+		ato5_bounce["vy"] = -_avy
+	}
+	ato5_bounce_flee++
+	ato5_bounce_fled = ATO5_NOW()
+	ato5_bounce_flee_say = 0
+	if RAND(2) == 0 {
+		ato5_bounce_flee_say = 1
+	}
+	"\0\![moveasync,cancel]" + ATO5_BOUNCE_PROBE + "\e"
+}
+
+// カーソルから逃げたときの寝言 (\e は付けない)。_argv[0] は、この二度寝で逃げた回数。置き時計ゅうは数えた事実だけを言う
+ATO5_FLEE_LINE : nonoverlap
+{
+	"\0\s[21]……ん……\w9\n……さわらせ……ませんわ……zzz"
+	"\0\s[21]……ごろん……\w9\n……つかまり……ませんわ……zzz"
+	"\0\s[21]……ふふ……\w9\n……こっち……ですわ……zzz"
+	"\0\s[21]……むにゃ……\w9\n……起こしに……来ましたわね……zzz\w9\1\s[10]ピ。オ嬢ガ、カーソルカラ逃ゲマシタ。\w9\nコノ二度寝デ、%(_argv[0])回目デス。"
+	"\0\s[21]……侍女……？\w9\n……まだ……一度目……zzz\w9\1\s[11]ピ。……寝トルノニ、ヨケヨッタ。"
+	"\0\s[21]……zzz\w9\1\s[10]ピ。カーソルヲ、感知シタヨウデス。\w9\n\s[11]……寝相ヤナクテ、逃ゲトルヤロ。"
+}
+
 // 置き時計ゅうにぶつかったときの、お嬢の寝言と、置き時計ゅうの一言 (\e は付けない)。_argv[0] はこの二度寝の接触の回数。
 // 置き時計ゅうが言うのは事実だけ (接触したこと、回数、動かないこと)。寝てはいない
 ATO5_BUMP_CLOCK : nonoverlap
@@ -1632,6 +1874,9 @@ OnMouseDoubleClick
 		elseif ato5_nap_until > 0 {
 			_s = ATO5_CLOCK_NAPPING(ATO5_CLOCK_LEFT(ato5_nap_until - _now), ATO5_CLOCK_AT(ato5_nap_until))
 		}
+		elseif ato5_futon_until > 0 {
+			_s = ATO5_CLOCK_FUTON(ATO5_CLOCK_LEFT(ato5_futon_until - _now), ATO5_CLOCK_AT(ato5_futon_until))
+		}
 		elseif RAND(3) == 0 {
 			// ついでに、お嬢の借金の取り立て (借りがなければ、普段どおり)
 			_s = ATO5_DEBT_TALK
@@ -1640,7 +1885,7 @@ OnMouseDoubleClick
 		// 借金の取り立ては置き時計ゅうの吹き出しが埋まるので、お嬢の吹き出しに出す。
 		// ほかの候補は、置き時計ゅうの台詞を (\n\n の空行も含めて) 3 行までにしてある (アンカーで 2 行使うため)
 		_at = "\1\n\n"
-		if _s != "" && ato5_close_until == 0 && ato5_nap_until == 0 {
+		if _s != "" && ato5_close_until == 0 && ato5_nap_until == 0 && ato5_futon_until == 0 {
 			_at = "\0\n\n"
 		}
 		if _s == "" {
@@ -1670,6 +1915,19 @@ OnMouseDoubleClick
 			_s = REPLACE(_s, "\e", ATO5_CLOCK_NAP_EXT(ato5_nap_until - _old, ATO5_CLOCK_LEFT(ato5_nap_until - _now)) + "\e")
 		}
 		_s = REPLACE(_s, "\e", ATO5_TRAY + "\e")
+	}
+	elseif ato5_futon_until > 0 {
+		// 布団をはがそうとすると、さらに延びる (残りは最大 UNIT*4)。お嬢は布団 (\s[40]) のまま話す
+		_old = ato5_futon_until
+		ato5_futon_until += ATO5_UNIT()
+		_cap = _now + ATO5_UNIT() * 4
+		if ato5_futon_until > _cap {
+			ato5_futon_until = _cap
+		}
+		_s = ATO5_POKE_FUTON
+		if RAND(2) == 0 {
+			_s = REPLACE(_s, "\e", ATO5_CLOCK_FUTON_EXT(ato5_futon_until - _old, ATO5_CLOCK_LEFT(ato5_futon_until - _now)) + "\e")
+		}
 	}
 	elseif ato5_close_until > 0 {
 		// 終了を待っている。つつかれても延びも縮みもしない (二度寝も始めない)
@@ -1769,11 +2027,14 @@ ATO5_ASK_LATER : nonoverlap
 	"\0\s[20]ご用件は、受付に……\w9\n\s[0]……受付は、わたくしでしたわね。\w9\n\s[20]受付時間は、5分後からですわ。\e"
 }
 
-// 頭をなでると、気持ちよくなって眠くなる
+// 頭をなでると、気持ちよくなって眠くなる。転がって寝ている間は、カーソルから逃げる (ATO5_FLEE)
 OnMouseMove
 {
 	_s = ""
-	if reference[4] == "Head" && ato5_nap_until == 0 && ato5_close_until == 0 && !ato5_bye {
+	if TOINT(reference[3]) == 0 && ATO5_FLEE_OK {
+		_s = ATO5_FLEE(TOINT(reference[0]), TOINT(reference[1]))
+	}
+	elseif reference[4] == "Head" && ato5_nap_until == 0 && ato5_close_until == 0 && !ato5_bye {
 		_now = ATO5_NOW()
 		if _now - ato5_pet_t > 3 {
 			ato5_pet = 0
@@ -2046,6 +2307,10 @@ OnSecondChange
 		}
 		elseif ato5_nap_until > 0 {
 			_s = ATO5_NAP_TICK
+		}
+		elseif ato5_futon_until > 0 {
+			// 布団にこもっている間は、ほかの予定もおしゃべりも出さない
+			_s = ATO5_FUTON_TICK
 		}
 		elseif ato5_close_until > 0 {
 			// 終了待ちの間は、独り言だけ (新しいおしゃべりや二度寝は始めない)
@@ -2766,6 +3031,15 @@ ATO5_SHIFT
 	if ato5_bounce_at > 0 {
 		ato5_bounce_at += _d
 	}
+	if ato5_futon_until > 0 {
+		ato5_futon_until += _d
+	}
+	if ato5_futon_start > 0 {
+		ato5_futon_start += _d
+	}
+	if ato5_futon_note > 0 {
+		ato5_futon_note += _d
+	}
 	ato5_next_talk += _d
 }
 
@@ -2891,7 +3165,7 @@ ATO5_DB
 	}
 }
 
-// 借金帳に付ける。_argv[0] は種類 (close / nap / talk / reply / read / ask / cliff / snooze)、_argv[1] は秒
+// 借金帳に付ける。_argv[0] は種類 (close / nap / futon / talk / reply / read / ask / cliff / snooze)、_argv[1] は秒
 ATO5_DEBT_ADD
 {
 	_sec = TOINT(_argv[1])
