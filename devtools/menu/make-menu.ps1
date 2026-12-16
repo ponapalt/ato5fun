@@ -5,7 +5,7 @@
     Writes into ghost/master/menu/:
       menu_background.png, menu_foreground.png, menu_sidebar.png                 (\0)
       menu_clock_background.png, menu_clock_foreground.png, menu_clock_sidebar.png (\1)
-    main.dic returns one set or the other (On_menu.*), depending on which character was
+    mouse.dic returns one set or the other (On_menu.*), depending on which character was
     pressed last (OnMouseDown). The alignment (leftbottom / bottom) is in ghost/master/descript.txt.
 
     Beyond the image, SSP extends the right edge color of each row to the right and the top

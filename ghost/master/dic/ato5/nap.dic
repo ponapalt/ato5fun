@@ -1,0 +1,847 @@
+// ato5fun nap.dic
+//
+// 二度寝、寝言、寝ている間に転がる動き、窓とのぶつかり、カーソルから逃げる
+
+//------------------------------------------------------------------------------
+// 二度寝
+//------------------------------------------------------------------------------
+
+// 寝始める。_argv[0] が 1 なら起動直後の二度寝
+// 寝ている間は、寝相が悪くて、今いるモニタの中を転がり続ける (ATO5_BOUNCE_*。端で反射する。強い動きや点滅はない)
+ATO5_NAP_BEGIN
+{
+	_now = ATO5_NOW()
+	ato5_nap_until = _now + ATO5_UNIT()
+	ato5_nap_round = 0
+	ato5_nap_start = _now
+	ato5_nap_kick = 0
+	ato5_bounce_hits = 0
+	ato5_bounce_corner = 0
+	ato5_bounce_probe = 0
+	ato5_bounce_tries = 0
+	ato5_bounce_off = 0
+	ato5_bounce_bumps = 0
+	ato5_bounce_bumped = 0
+	ato5_bounce_edge = 0
+	ato5_bounce_flee = 0
+	ato5_bounce_fled = 0
+	ato5_bounce_flee_say = 0
+	ato5_nap_pokes = 0
+	ato5_bounce = IHASH()
+	ato5_next_dream = _now + 60 + RAND(60)
+	ato5_rec_naps += 1
+	// 窓の位置を取って転がり始める (応答は OnAto5BounceInit)。トレイのアイコンも寝顔にする
+	_glide = ATO5_BOUNCE_PROBE + ATO5_TRAY
+	if _argv[0] == 1 {
+		"\0\s[20]……ふあ。\w9\n\s[22]やっぱり、あと5分だけ寝かせてくださいませ。\w9\n\s[20]では、おやすみなさい……\w9\s[21]zzz\w9%(_glide)\e"
+	}
+	else {
+		ATO5_NAP_LINE + "\w9\0" + _glide + "\e"
+	}
+}
+
+// 起きているときに眠くなった (ダブルクリック、なでる、ホイール、ふだんのおしゃべりの番)。\e は付けない
+ATO5_NAP_LINE : nonoverlap
+{
+	"\0\s[20]……ふあ。\w9\n少し眠くなってまいりましたわ。\w9\n\s[22]あと5分だけ、横になってもよろしいかしら？\w9\n\s[21]……zzz"
+	"\0\s[20]……ふあ。\w9\n\s[0]少し、目を休めるだけですわ。\w9\n\s[6]寝るのではありませんわよ。\w9\n\s[21]……zzz"
+	"\0\s[20]……あら、枕がわたくしを呼んでいますわ。\w9\n\s[0]呼ばれたら、行かなくては失礼ですもの。\w9\n\s[21]……zzz"
+	"\0\s[20]……ふあぁ。\w9\n\s[22]5分！\w9\n5分だけですわ！\w9\n\s[21]……zzz"
+	"\0\s[20]なんだか、まぶたが重くなってまいりましたわ……\w9\n\s[20]あと5分だけ……\w9\s[21]……zzz\w9\1\s[10]ピ。オ嬢、就寝。\w9\n記録シマス。"
+	"\0\s[20]……ぼんぼんが、わたくしを呼んでいますわ。\w9\n\s[0]握ってさしあげないと、失礼ですわね。\w9\n\s[21]……zzz"
+	"\0\s[20]……雨の音が、聞こえた気がしますわ。\w9\n\s[0]雨ならば、起きなくてよろしいのですわ。\w9\n\s[21]……zzz"
+	"\0\s[22]き、決めましたわ！\w9\n\s[20]今から5分、目を閉じて、\w9\n深く、考えますの。\w9\n\s[21]……zzz"
+	"\0\s[20]……時計さん、5分たったら、起こして……\w9\1\s[10]ピ。時刻ハ、告ゲマス。\w9\n起コスノハ、仕事ニ含マレマセン。\w9\0\s[21]……zzz"
+	"\0\s[20]……侍女が来るまで、まだ時間がありますわ。\w9\n\s[0]一度目は、寝たふりですもの。\w9\n\s[21]……zzz"
+	"\0\s[20]……カーテンの隙間から、光が……\w9\n\s[22]眩しいですわ！\w9\n\s[21]……閉めましたわ。……zzz"
+}
+
+// 二度寝が一度目の5分を終えて、もう一度寝直す (起きる予定が、もう5分延びる)。\e と ATO5_TRAY は付けない
+ATO5_NAP_AGAIN : nonoverlap
+{
+	"\0\s[20]ふあ……？\w9もう5分経ちましたの？\n\s[22]ではあと5分だけ。\w9\w9\s[21]おやすみなさいませ……zzz"
+	"\0\s[20]ふあ……？\w9\n\s[22]もう、お時間ですの？\w9\n\s[20]では、あと5分……\w9\s[21]……zzz"
+	"\0\s[21]\1\s[10]ピ。起床予定ノ時刻デス。\w9\n自動ノ寝直シハ、1回目デス。\w9\0\s[20]……聞こえて……\w9\s[21]……いませんわ……zzz"
+	"\0\s[20]ふあ……？\w9\n\s[0]起きていますわ。\w9\n\s[20]ええ、ずっと……\w9\s[21]……zzz"
+	"\0\s[20]ふぁ……？\w9\n\s[22]朝日……！？\w9\n\s[20]……ではありませんわね。\w9\n\s[21]ではあと5分……zzz"
+	"\0\s[21]\1\s[10]ピ。起床予定ノ時刻、到達。\w9\0\s[20]……時計さん……\w9\s[21]……あと5分……\w9\1\n\n\s[11]……ホラ見ミイ。"
+	"\0\s[20]ふあ……？\w9\n\s[6]今のは、まばたきですわ。\w9\n\s[20]長い、まばたき……\w9\s[21]……zzz"
+}
+
+// 寝ている間の毎秒の処理 (寝言、起床、再び二度寝)
+ATO5_NAP_TICK
+{
+	_now = ATO5_NOW()
+	_s = ""
+	if _now >= ato5_nap_until {
+		ato5_nap_round++
+		if ato5_nap_round < 2 {
+			ato5_nap_until = _now + ATO5_UNIT()
+			ato5_next_dream = _now + 60 + RAND(60)
+			_s = ATO5_NAP_AGAIN + ATO5_TRAY + "\e"
+		}
+		else {
+			// 寝ていた時間を借金帳に付ける
+			if ato5_nap_start > 0 {
+				void ATO5_DEBT_ADD("nap", _now - ato5_nap_start)
+			}
+			ato5_nap_until = 0
+			ato5_nap_round = 0
+			ato5_nap_start = 0
+			ato5_next_dream = 0
+			ato5_next_talk = _now + 120
+			// 転がるのをやめる (その場で止まる)
+			ato5_bounce_at = 0
+			_s = "\0\s[20]%(ATO5_SLOW(3))……ふあぁ。\w9\w9おはようございます、ですわ。\n\s[0]\w9%(ATO5_WAKE)\![moveasync,cancel]%(ATO5_TRAY)\e"
+		}
+	}
+	elseif ato5_next_dream > 0 && _now >= ato5_next_dream {
+		ato5_next_dream = _now + 90 + RAND(60)
+		_duo = 0
+		if RAND(4) == 0 {
+			// 寝言に、置き時計ゅうが返す (置き時計ゅうはもう話したので、蹴り出しと一言は足さない)
+			_duo = 1
+			_s = ATO5_DREAM_DUO
+		}
+		elseif RAND(3) == 0 {
+			// 寝相が悪い (転がっているのは ATO5_BOUNCE_*。寝言だけ)
+			_s = ATO5_ROLL
+		}
+		else {
+			_s = "\0\s[21]%(ATO5_DREAM)"
+		}
+		if _duo {
+			// 何も足さない
+		}
+		elseif ato5_nap_kick == 0 && RAND(3) == 0 {
+			// 1回の二度寝につき1度だけ、置き時計ゅうを画面の隅へ蹴り出す (戻すのはユーザーのドラッグ)
+			ato5_nap_kick = 1
+			_s += ATO5_KICK
+		}
+		elseif RAND(2) == 0 {
+			// 置き時計ゅうが、寝ている間の様子をユーザーに説明する (壁に当たった回数は、数えた事実だけを言う)
+			if ato5_bounce_hits > 0 && RAND(2) == 0 {
+				_s += ATO5_BOUNCE_COUNT(ato5_bounce_hits)
+			}
+			else {
+				_s += ATO5_CLOCK_NAP_NOTE(ato5_nap_until - _now)
+			}
+		}
+		_s += "\e"
+	}
+	// 寝相が悪くて、今いるモニタの中を転がり続ける。次の区間の時刻が来たら、窓の位置を問い合わせる
+	// (応答の OnAto5BounceInit が、実際の位置から次の区間を計算して返す。話している最中は OnSecondChange が来ないので、割り込まない)。
+	// 問い合わせのタグは話の末尾に付くので、話をつつかれて切られると届かない。応答が来ないまま 12 秒たったら、
+	// 問い合わせ直す (最大 6 回。範囲が取れず断られたときは、ato5_bounce_off で、もう問い合わせない)
+	if ato5_nap_until > 0 && ato5_bounce_off == 0 {
+		_due = 0
+		if ato5_bounce_at > 0 && _now >= ato5_bounce_at {
+			_due = 1
+		}
+		elseif ato5_bounce_at == 0 && ato5_bounce_ask > 0 && _now - ato5_bounce_ask >= 12 && ato5_bounce_tries < 6 {
+			_due = 1
+		}
+		if _due {
+			_roll = ""
+			if ato5_bounce_probe == 1 {
+				// ドラッグの後の再開。寝言と、置き時計ゅうが実際の秒数を言う (話の最中でなければ)
+				ato5_bounce_probe = 0
+				if _s == "" {
+					_roll = ATO5_ROLL
+					if RAND(3) == 0 {
+						_dd = _now - ato5_bounce_drag
+						_dt = "%(_dd)秒"
+						if _dd >= 60 {
+							_dt = ATO5_SPAN(_dd)
+						}
+						_roll += "\w9\1\s[10]ピ。ドラッグカラ、%(_dt)デス。\w9\n再開シマス。"
+					}
+				}
+			}
+			_roll += ATO5_BOUNCE_PROBE
+			if _s == "" {
+				_s = "\0" + _roll + "\e"
+			}
+			else {
+				_s = REPLACE(_s, "\e", "\0" + _roll + "\e")
+			}
+		}
+	}
+	_s
+}
+
+// 寝返りの寝言 (\e は付けない)。転がっているのは ATO5_BOUNCE_*
+ATO5_ROLL : nonoverlap
+{
+	"\0\s[21]……ごろん……zzz"
+	"\0\s[21]……うーん……ごろごろ……zzz"
+	"\0\s[21]……むにゃ……そっちは……わたくしの……陣地……zzz"
+	"\0\s[21]……右……\w9\n……左……\w9\n……右……zzz"
+	"\0\s[21]……ごろり……\w9\n……ぼんぼんが……\w9\n……ぼよん……zzz"
+	"\0\s[21]……まくら……\w9\n……逃げないで……\w9\n……ごろごろ……zzz"
+	"\0\s[21]……ごろごろ……\w9\n……寝台が……広い……\w9\n……どこまでも……zzz"
+	"\0\s[21]……ごつん……\w9\n……痛く……ありませんわ……\w9\n……ふかふかですもの……zzz"
+	"\0\s[21]……回って……\w9\n……いますわ……\w9\n……天蓋が……zzz"
+	"\0\s[21]……ふふ……\w9\n……もっと……ごろごろ……\w9\n……ですわ……zzz"
+	"\0\s[21]……紅茶が……\w9\n……こぼれ……ますわ……\w9\n……ごろごろ……zzz"
+	"\0\s[21]……そこは……\w9\n……わたくしの……枕……\w9\n……zzz"
+	"\0\s[21]……ごろごろ……\w9\n……あら……壁……\w9\n……おやすみ……zzz"
+}
+
+// 寝言に、置き時計ゅうが返す (\e は付けない。置き時計ゅうが最後に話す)。
+// ふだんの寝言のほかに、ごくたまに、お嬢の本音がこぼれて、置き時計ゅうが打ち消す (設定を言葉にしない)
+ATO5_DREAM_DUO : nonoverlap
+{
+	"\0\s[21]……ぼんぼん……\w9\n……ふわふわ……zzz\w9\1\s[10]ピ。握ッテイルノハ、枕ノ端デス。\w9\n\s[11]……ボンボンチャウデ。"
+	"\0\s[21]……槌は……どこ……？\w9\n……一度だけ……鳴らして……\w9\n……みたい……zzz\w9\1\s[10]ピ。槌ハ、外サレテイマス。\w9\n\s[11]……鳴ラナイ目覚マシハ、目覚マシチャウ。"
+	"\0\s[21]……ここ……あったかい……\w9\n……もう少し……だけ……zzz\w9\1\s[10]ピ。……記録シマセン。\w9\n私ノ帳簿ハ、コノ部屋カラ出マセン。"
+	"\0\s[21]……だれか……いますの……？\w9\n……いて……くださる……なら……\w9\n……いいですわ……zzz\w9\1\s[10]ピ。……イマス。\w9\nユーザー様モ、私モ。\w9\n\s[11]……オ嬢ニハ、聞コエテヘンケドナ。"
+	"\0\s[21]……侍女……？\w9\n……まだ……二度目……\w9\n……三度目に……zzz\w9\1\s[10]ピ。侍女ハ、来テイマセン。\w9\n\s[11]……起コシニ来ル夢ヤ、ソレハ。"
+	"\0\s[21]……時計さん……\w9\n……針を……5分……\w9\n……進めて……zzz\w9\1\s[10]ピ。進メマセン。\w9\n\s[11]……夢ノ中デモ、断ル。"
+	"\0\s[21]……アホ毛が……\w9\n……ぴょこ……ぴょこ……zzz\w9\1\s[10]ピ。頭頂ノ1本ガ、動イテイマス。\w9\n\s[11]……本人ハ、気品ヤ言ウネン。"
+	"\0\s[21]……焼き菓子……\w9\n……半分こ……\w9\n……あなたにも……あげますわ……zzz\w9\1\s[10]ピ。口ガ、動イテイマス。\w9\n\s[11]……食ベトル夢ヤナ、アレハ。"
+	"\0\s[21]……スリッパが……\w9\n……片方……\w9\n……ありませんわ……zzz\w9\1\s[10]ピ。履イテイマス。\w9\n\s[11]……左右、逆ヤケドナ。"
+}
+
+// 二度寝の間に、置き時計ゅうが、寝ている様子をユーザーに知らせる (\e は付けない)。_argv[0] は起床予定までの秒。
+// 言うのは実際の値だけ (時刻、経過、通算の二度寝の回数)
+ATO5_CLOCK_NAP_NOTE : nonoverlap
+{
+	"\w9\1\s[10]ピ。オ嬢ハ二度寝中デス。\w9\n起床予定マデ、アト%(ATO5_CLOCK_LEFT(_argv[0]))デス。"
+	"\w9\1\s[10]ピ。就寝カラ、%(ATO5_SPAN(ATO5_NOW() - ato5_nap_start))経過デス。\w9\n寝言ハ、記録シテイマス。\w9\n要約ハ、「アト5分」デス。"
+	"\w9\1\s[10]ピ。通算%(ato5_rec_naps)回目ノ二度寝デス。\w9\n\s[11]……増エル一方ヤ。"
+	"\w9\1\s[10]ピ。……私ハ、寝マセン。\w9\n百年、一度モ、止マッテイマセン。\w9\n\s[11]……見張リノ仕事ヤ。"
+	"\w9\1\s[10]ピ。ユーザー様、静カニ。\w9\nオ嬢ノ体内時計ハ、5分ピッタリデス。\w9\n\s[11]起キタ後ハ、保証セーヘン。"
+	"\w9\1\s[10]ピ。寝息ヲ、計測シマシタ。\w9\n……計測不能デス。\w9\n\s[11]鼻提灯ガ、邪魔ヤ。"
+	"\w9\1\s[10]ピ。ピンクノ目覚マシハ、沈黙中デス。\w9\n槌ガ、無イ為デス。"
+	"\w9\1\s[10]ピ。カーテンハ、閉マッテイマス。\w9\n朝日ハ、入ッテ来マセン。"
+	"\w9\1\s[10]ピ。現在、%(ATO5_CLOCK_NOW)デス。\w9\n起床予定ハ、%(ATO5_CLOCK_AT(ato5_nap_until))デス。"
+	"\w9\1\s[10]ピ。侍女ノ三度目ハ、来マセン。\w9\n代ワリニ、私ガ読ミマス。\w9\n残リ%(ATO5_CLOCK_LEFT(_argv[0]))デス。"
+}
+
+//------------------------------------------------------------------------------
+// 寝ている間の、画面の端での反射 (DVD プレーヤーの待ち受けのように、今いるモニタの作業領域の中を斜めに進み、端で跳ね返る)。
+// ゆっくり (毎秒 数十ピクセル)。窓の位置と画面の範囲は \![get,property] で取り (OnAto5BounceInit)、
+// 反射の計算は辞書の中で行う。1 区間 (今の位置から、次に当たる壁まで) を \![moveasync] で出し、
+// 着く頃に、窓の実際の位置を取り直して、次の区間を出す (割り込まれて動かなかった区間があっても、速さが狂わない)。
+// 問い合わせが届かなければ、番犬が問い合わせ直す。ドラッグされたら止まり、30～60 秒後に、その場所から転がり直す。起きたらその場で止まる
+//------------------------------------------------------------------------------
+
+// 窓の位置と画面の範囲を問い合わせる (二度寝の始まりと、区間の終わりごと。ドラッグの 30～60 秒後も)。応答は OnAto5BounceInit。
+// 応答が来るまで、ato5_bounce_at は 0 (番犬 ato5_bounce_ask が、来ないときの問い合わせ直しを見る)
+ATO5_BOUNCE_PROBE
+{
+	ato5_bounce_at = 0
+	if ato5_bounce_ask > 0 {
+		ato5_bounce_tries++
+	}
+	ato5_bounce_ask = ATO5_NOW()
+	"\![get,property,OnAto5BounceInit,currentghost.scope(0).rect,currentghost.scope(0).currentmonitor.work,currentghost.scope(0).currentmonitor.rect]"
+}
+
+// ATO5_BOUNCE_PROBE の応答。Reference0 = 窓の矩形、1 = 今いるモニタの作業領域、2 = そのモニタの矩形 (どれも「左,上,右,下」)。
+// 実際の位置から、次の区間を計算して返す (割り込まれて動かなかった区間があっても、速さが狂わない)。
+// 範囲が取れない (古い SSP など)・画面が小さすぎるときは、この二度寝は転がらない (ato5_bounce_off)
+OnAto5BounceInit
+{
+	_s = ""
+	if ato5_nap_until > 0 && ato5_bounce_at == 0 {
+		_ok = 0
+		_w = SPLIT(reference[0], ",")
+		_k = SPLIT(reference[1], ",")
+		_m = SPLIT(reference[2], ",")
+		if ARRAYSIZE(_w) >= 4 && ARRAYSIZE(_k) >= 4 && ARRAYSIZE(_m) >= 4 {
+			_x = TOINT(_w[0])
+			_y = TOINT(_w[1])
+			_ww = TOINT(_w[2]) - _x
+			_wh = TOINT(_w[3]) - _y
+			_kl = TOINT(_k[0])
+			_kt = TOINT(_k[1])
+			_kr = TOINT(_k[2])
+			_kb = TOINT(_k[3])
+			if _ww > 0 && _wh > 0 && _kr - _kl >= _ww + 200 && _kb - _kt >= _wh + 200 {
+				// 作業領域からはみ出していたら、中へ戻す
+				if _x < _kl {
+					_x = _kl
+				}
+				if _x > _kr - _ww {
+					_x = _kr - _ww
+				}
+				if _y < _kt {
+					_y = _kt
+				}
+				if _y > _kb - _wh {
+					_y = _kb - _wh
+				}
+				// 向きと速さは、二度寝のたびにランダム (横が毎秒 40～60、縦が 24～40 ピクセル)。区間をまたいで保つ
+				_vx = TOINT(ato5_bounce["vx"])
+				_vy = TOINT(ato5_bounce["vy"])
+				if _vx == 0 || _vy == 0 {
+					_vx = 40 + RAND(21)
+					if RAND(2) == 0 {
+						_vx = -_vx
+					}
+					_vy = 24 + RAND(17)
+					if RAND(2) == 0 {
+						_vy = -_vy
+					}
+				}
+				ato5_bounce = IHASH("x", _x, "y", _y, "xmin", _kl, "xmax", _kr - _ww, "ymin", _kt, "ymax", _kb - _wh, "ml", TOINT(_m[0]), "mt", TOINT(_m[1]), "vx", _vx, "vy", _vy)
+				ato5_bounce_ask = 0
+				ato5_bounce_tries = 0
+				_s = "\0" + ATO5_BOUNCE_LEG
+				if ato5_bounce_corner == 1 {
+					// 角に当たった (たまに角を狙う)。置き時計ゅうが言う
+					ato5_bounce_corner = 0
+					_s += ATO5_BOUNCE_CORNER(ato5_bounce_hits)
+				}
+				elseif ato5_bounce_flee_say == 1 {
+					// カーソルから逃げた (ATO5_FLEE)。寝言を添える
+					_s += ATO5_FLEE_LINE(ato5_bounce_flee)
+				}
+				ato5_bounce_flee_say = 0
+				_s += "\e"
+				_ok = 1
+			}
+		}
+		if _ok == 0 {
+			// 範囲が取れない。この二度寝では、もう転がらない
+			ato5_bounce_off = 1
+			ato5_bounce_ask = 0
+		}
+	}
+	_s
+}
+
+// 次の区間 (今の位置から、次に当たる壁まで) を \![moveasync] で返し、着く頃の時刻を ato5_bounce_at に入れる。
+// 位置は、OnAto5BounceInit が取り直した実際の位置。壁の 3 ピクセル以内にいたら、先に反射する (数えるのは壁に当たった回数。
+// 縦と横が同時なら角)。たまに、次が角になるよう縦の速さを合わせる
+ATO5_BOUNCE_LEG
+{
+	_x = TOINT(ato5_bounce["x"])
+	_y = TOINT(ato5_bounce["y"])
+	_vx = TOINT(ato5_bounce["vx"])
+	_vy = TOINT(ato5_bounce["vy"])
+	_xmin = TOINT(ato5_bounce["xmin"])
+	_xmax = TOINT(ato5_bounce["xmax"])
+	_ymin = TOINT(ato5_bounce["ymin"])
+	_ymax = TOINT(ato5_bounce["ymax"])
+	_hx = 0
+	_hy = 0
+	if _x >= _xmax - 3 && _vx > 0 {
+		_vx = -_vx
+		_hx = 1
+	}
+	elseif _x <= _xmin + 3 && _vx < 0 {
+		_vx = -_vx
+		_hx = 1
+	}
+	if _y >= _ymax - 3 && _vy > 0 {
+		_vy = -_vy
+		_hy = 1
+	}
+	elseif _y <= _ymin + 3 && _vy < 0 {
+		_vy = -_vy
+		_hy = 1
+	}
+	if _hx || _hy {
+		ato5_bounce_hits++
+	}
+	if _hx && _hy {
+		ato5_bounce_corner = 1
+	}
+	// 進む向きの壁までの距離 (縦と横)
+	_cx = _xmin
+	if _vx > 0 {
+		_cx = _xmax
+	}
+	_cy = _ymin
+	if _vy > 0 {
+		_cy = _ymax
+	}
+	_dx = _cx - _x
+	if _dx < 0 {
+		_dx = -_dx
+	}
+	_dy = _cy - _y
+	if _dy < 0 {
+		_dy = -_dy
+	}
+	_avx = _vx
+	if _avx < 0 {
+		_avx = -_avx
+	}
+	// たまに、ちょうど角に着くよう、縦の速さを合わせる (速さが 12～70 に収まるときだけ)
+	_aim = 0
+	if RAND(12) == 0 && _dx > 80 && _dy > 80 {
+		_nv = TOINT(TOREAL(_dy) * TOREAL(_avx) / TOREAL(_dx))
+		if _nv >= 12 && _nv <= 70 {
+			if _vy < 0 {
+				_vy = -_nv
+			}
+			else {
+				_vy = _nv
+			}
+			_aim = 1
+		}
+	}
+	_avy = _vy
+	if _avy < 0 {
+		_avy = -_avy
+	}
+	_tx = 99999.0
+	if _avx > 0 {
+		_tx = TOREAL(_dx) / TOREAL(_avx)
+	}
+	_ty = 99999.0
+	if _avy > 0 {
+		_ty = TOREAL(_dy) / TOREAL(_avy)
+	}
+	// 先に当たる壁へ
+	_t = _tx
+	_nx = _cx
+	_ny = _y + TOINT(TOREAL(_vy) * _tx)
+	if _ty < _tx && _aim == 0 {
+		_t = _ty
+		_ny = _cy
+		_nx = _x + TOINT(TOREAL(_vx) * _ty)
+	}
+	if _aim == 1 {
+		_ny = _cy
+	}
+	if _nx < _xmin {
+		_nx = _xmin
+	}
+	if _nx > _xmax {
+		_nx = _xmax
+	}
+	if _ny < _ymin {
+		_ny = _ymin
+	}
+	if _ny > _ymax {
+		_ny = _ymax
+	}
+	_ms = TOINT(_t * 1000.0)
+	if _ms < 500 {
+		_ms = 500
+	}
+	ato5_bounce["x"] = _nx
+	ato5_bounce["y"] = _ny
+	ato5_bounce["vx"] = _vx
+	ato5_bounce["vy"] = _vy
+	// 着いたら OnMoveComplete が知らせる (complete)。この時刻は、通知が届かないときの保険
+	ato5_bounce_at = ATO5_NOW() + _ms / 1000 + 2
+	_sx = _nx - TOINT(ato5_bounce["ml"])
+	_sy = _ny - TOINT(ato5_bounce["mt"])
+	// --event= で、着いたとき (OnMoveComplete) と、動いている間にぶつかったとき (OnOverlap など) に、この区間の ID が届く。
+	// force-overlap-events は、この区間が動いている間だけ、利用者が見切れ・重なりのイベントを止めていても、それらを発生させる
+	ato5_bounce_leg++
+	"\![moveasync,--X=%(_sx),--Y=%(_sy),--time=%(_ms),--base=screen,--base-offset=left.top,--move-offset=left.top,--event=%(ATO5_BOUNCE_ID),--option=force-overlap-events]"
+}
+
+// 壁に当たった回数を、置き時計ゅうが告げる (数えた事実だけ。\e は付けない)。_argv[0] はこの二度寝の回数
+ATO5_BOUNCE_COUNT : nonoverlap
+{
+	"\w9\1\s[10]ピ。オ嬢ハ二度寝中デス。\w9\n画面ノ壁ニ、%(_argv[0])回当タリマシタ。"
+	"\w9\1\s[10]ピ。壁ニ当タッタ回数、%(_argv[0])回。\w9\n\s[11]……オ嬢ハ、DVDノロゴチャウデ。"
+	"\w9\1\s[10]ピ。オ嬢ハ二度寝中デス。\w9\n転ガッテ、壁ニ%(_argv[0])回デス。"
+	"\w9\1\s[10]ピ。壁ニ当タッタ回数、%(_argv[0])回。\w9\n\s[11]……寝テイルノニ、元気ヤ。"
+	"\w9\1\s[10]ピ。オ嬢ハ、移動中デス。\w9\n壁ニ、%(_argv[0])回、当タリマシタ。\w9\n\s[11]……起キヘンノニ、動クンヤ。"
+}
+
+// 角に当たったときの、置き時計ゅうの一言 (\e は付けない)。_argv[0] は、この二度寝で壁に当たった回数
+ATO5_BOUNCE_CORNER : nonoverlap
+{
+	"\w9\1\s[11]ピ。角ニ、命中シマシタ。\w9\n\s[11]……DVDノロゴチャウデ。"
+	"\w9\1\s[10]ピ。角ニ、命中デス。\w9\n壁ニ当タッタ回数、%(_argv[0])回。\w9\n\s[11]……オ嬢ハ、DVDノロゴチャウネン。"
+	"\w9\1\s[11]……角ヤ。\w9\n\s[10]ピ。ソノ瞬間ヲ、記録シマシタ。\w9\n\s[11]DVDノロゴチャウデ、オ嬢。"
+	"\w9\1\s[11]ピ。角ニ、命中。\w9\n\s[10]壁ニ当タッタ回数、%(_argv[0])回。\w9\n\s[11]……ロゴガ、一番喜ブ場所ヤ。"
+}
+
+// 寝相で、置き時計ゅうを画面の下の隅へ蹴り出す (6秒かけてゆっくり。\e は付けない)。
+// 吸着はもともと外してある (シェルの descript.txt で、両者とも free) ので、置き時計ゅうは戻らない (ユーザーがドラッグで戻す)。
+// タスクバーに隠れないよう、画面の下端から少し上に置く
+ATO5_KICK
+{
+	_c = "left"
+	_px = 24
+	if RAND(2) == 0 {
+		_c = "right"
+		_px = -24
+	}
+	"\w9\0\n\s[21]……えいっ……\w9\1\![moveasync,--X=%(_px),--Y=-56,--time=6000,--base=screen,--base-offset=%(_c).bottom,--move-offset=%(_c).bottom]\s[11]ピ。……蹴ラレマシタ。\w9\n\s[10]設置場所ノ修正ヲ、\nユーザー様ニ、オ願イシマス。"
+}
+
+//------------------------------------------------------------------------------
+// 転がっている間の、窓とのぶつかり (SSP 2.9.45 の \![moveasync] の --event= と --option=force-overlap-events)。
+// 区間 (ATO5_BOUNCE_LEG) が動いている間だけ、利用者の設定 (ghost.nomikire / ghost.nokasanari) に関わらず、
+// 約 100 ミリ秒ごとに見切れ・重なりが判定されて、OnOverlap などが届く。区間が終われば設定どおりに戻る。
+// どれも、今の区間の ID (Reference3) が入っているときだけ反応する (動いているのが、このゴーストのお嬢のときだけ)。
+//   OnMoveComplete   着いた。次の区間の時刻を今にするだけ (空を返す。返すと、話している最中を切ってしまう)
+//   OnOverlap        置き時計ゅうにぶつかった。止まって、窓の矩形を取り (OnAto5BounceBump)、当たった面で跳ね返る
+//   OnOtherOverlap   他のゴーストの窓にぶつかった。矩形が取れないので、来た道を戻る
+//   OnOffscreen      計算した壁の外へ出た (作業領域が変わったときの保険)。止まって、範囲を取り直す
+// 壁での反射そのものは、これまでどおり辞書の計算が主 (角を狙うことと、当たった回数の数え方が、計算に依るため)。
+// ぶつかった反応は、応答のスクリプトが話を切るので、1 回の二度寝に ATO5_BOUNCE_BUMP_MAX 回まで、4 秒以上あけて出す
+//------------------------------------------------------------------------------
+
+// 今の区間の --event= の ID
+ATO5_BOUNCE_ID
+{
+	"ato5b%(ato5_bounce_leg)"
+}
+
+// 1 回の二度寝で、ぶつかりに反応する回数の上限 (置き時計ゅうが隅にいて、壁との間を行き来し続けるのを防ぐ)
+ATO5_BOUNCE_BUMP_MAX
+{
+	12
+}
+
+// ぶつかりに反応してよいか (二度寝で、転がっていて、上限と間を守っているとき。
+// 終了を待っている間と、終了すると決めた後は、別れのトークを切らないよう、反応しない)
+ATO5_BOUNCE_REACT
+{
+	if ato5_nap_until > 0 && ato5_bounce_at > 0 && ato5_bounce_off == 0 && ato5_close_until == 0 && !ato5_bye && ato5_bounce_bumps < ATO5_BOUNCE_BUMP_MAX && ATO5_NOW() - ato5_bounce_bumped >= 4 {
+		1
+	}
+	else {
+		0
+	}
+}
+
+// 動いているキャラクターの一覧 (Reference2) と、その移動の ID の一覧 (Reference3。同じ並び。区切りはバイト値 1) から、
+// 今の区間を探す。見つかったら Reference2 の要素 (OnOverlap なら "0"、OnOtherOverlap なら "名前/0") を返し、なければ空
+ATO5_BOUNCE_MOVER
+{
+	_who = SPLIT(_argv[0], CHR(1))
+	_ev = SPLIT(_argv[1], CHR(1))
+	_id = ATO5_BOUNCE_ID
+	_r = ""
+	for _i = 0; _i < ARRAYSIZE(_who) && _i < ARRAYSIZE(_ev); _i++ {
+		if _ev[_i] == _id {
+			_r = _who[_i]
+		}
+	}
+	_r
+}
+
+// OnOverlap の Reference0 (今の重なりの組) にあって、Reference1 (前の組) になかった「a-b」(または「b-a」) があれば 1
+ATO5_BOUNCE_NEWPAIR
+{
+	_cur = SPLIT(_argv[0], CHR(1))
+	_old = SPLIT(_argv[1], CHR(1))
+	_r = 0
+	foreach _cur ; _p {
+		if _p == _argv[2] + "-" + _argv[3] || _p == _argv[3] + "-" + _argv[2] {
+			if ASEARCH(_p, _old) < 0 {
+				_r = 1
+			}
+		}
+	}
+	_r
+}
+
+// OnOtherOverlap の Reference0 にあって、Reference1 になかった、「_argv[2] (動いているお嬢) と、このゴースト以外の窓」の組があれば 1。
+// 組は「名前/ID-名前/ID」。名前に - や / が入りうるので、割らずに、お嬢の側を前か後ろから外して、相手を取り出す
+ATO5_BOUNCE_OTHERPAIR
+{
+	_cur = SPLIT(_argv[0], CHR(1))
+	_old = SPLIT(_argv[1], CHR(1))
+	_me = TOSTR(_argv[2])
+	_l = STRLEN(_me)
+	_r = 0
+	foreach _cur ; _p {
+		_o = ""
+		_n = STRLEN(_p)
+		if _n > _l + 1 && SUBSTR(_p, 0, _l + 1) == _me + "-" {
+			_o = SUBSTR(_p, _l + 1, _n - _l - 1)
+		}
+		elseif _n > _l + 1 && SUBSTR(_p, _n - _l - 1, _l + 1) == "-" + _me {
+			_o = SUBSTR(_p, 0, _n - _l - 1)
+		}
+		if _o != "" && ATO5_WHO(_o) != "self" && ASEARCH(_p, _old) < 0 {
+			_r = 1
+		}
+	}
+	_r
+}
+
+// 区間が終わった。次の区間は、トークが終わったあとの OnSecondChange が出す (ここでは何も話さず、動かさない)。
+// canceled (ドラッグ、起床、ぶつかって止めた、次の区間に置き換えた) は、それぞれの側が状態を決めているので、何もしない
+OnMoveComplete
+{
+	if ato5_nap_until > 0 && ato5_bounce_at > 0 && reference[2] == "complete" && reference[0] == ATO5_BOUNCE_ID {
+		ato5_bounce_at = ATO5_NOW()
+	}
+	""
+}
+
+// お嬢 (\0) が、置き時計ゅう (\1) にぶつかった。止まって、2 つの窓の矩形を取る (応答は OnAto5BounceBump)。
+// 応答の先頭に止めるタグと問い合わせを置く (末尾だと、割り込まれたときに消える)。
+// 問い合わせの応答が来なければ、番犬 (ato5_bounce_ask) が、範囲の問い合わせからやり直す
+OnOverlap
+{
+	_s = ""
+	if ATO5_BOUNCE_REACT {
+		if ATO5_BOUNCE_MOVER(reference[2], reference[3]) != "" && ATO5_BOUNCE_NEWPAIR(reference[0], reference[1], "0", "1") {
+			_now = ATO5_NOW()
+			ato5_bounce_bumped = _now
+			ato5_bounce_bumps++
+			ato5_bounce_at = 0
+			ato5_bounce_ask = _now
+			_s = "\0\![moveasync,cancel]\![get,property,OnAto5BounceBump,currentghost.scope(0).rect,currentghost.scope(1).rect]" + ATO5_BUMP_CLOCK(ato5_bounce_bumps) + "\e"
+		}
+	}
+	_s
+}
+
+// ATO5_BOUNCE_REACT の応答 (OnOverlap の問い合わせ)。Reference0 = お嬢の窓の矩形、1 = 置き時計ゅうの窓の矩形 (「左,上,右,下」)。
+// 食い込みの浅い軸の速度を、相手から離れる向きにして、次の区間 (OnSecondChange が出す) に引き継ぐ。矩形が取れなければ、来た道を戻る
+OnAto5BounceBump
+{
+	if ato5_nap_until > 0 && ato5_bounce_at == 0 && TOINT(ato5_bounce["vx"]) != 0 && TOINT(ato5_bounce["vy"]) != 0 {
+		_vx = TOINT(ato5_bounce["vx"])
+		_vy = TOINT(ato5_bounce["vy"])
+		_avx = _vx
+		if _avx < 0 {
+			_avx = -_avx
+		}
+		_avy = _vy
+		if _avy < 0 {
+			_avy = -_avy
+		}
+		_a = SPLIT(reference[0], ",")
+		_b = SPLIT(reference[1], ",")
+		_flip = 0
+		if ARRAYSIZE(_a) >= 4 && ARRAYSIZE(_b) >= 4 {
+			// 重なりの幅と高さ
+			_ox = TOINT(_a[2])
+			if TOINT(_b[2]) < _ox {
+				_ox = TOINT(_b[2])
+			}
+			_lx = TOINT(_a[0])
+			if TOINT(_b[0]) > _lx {
+				_lx = TOINT(_b[0])
+			}
+			_oy = TOINT(_a[3])
+			if TOINT(_b[3]) < _oy {
+				_oy = TOINT(_b[3])
+			}
+			_ly = TOINT(_a[1])
+			if TOINT(_b[1]) > _ly {
+				_ly = TOINT(_b[1])
+			}
+			_dx = _ox - _lx
+			_dy = _oy - _ly
+			if _dx > 0 && _dy > 0 {
+				// 浅く食い込んだ軸の向きを、相手の中心から離れる側にする (中心は、左右を足した値で比べる)
+				if _dx < _dy {
+					if TOINT(_a[0]) + TOINT(_a[2]) < TOINT(_b[0]) + TOINT(_b[2]) {
+						_vx = -_avx
+					}
+					else {
+						_vx = _avx
+					}
+				}
+				else {
+					if TOINT(_a[1]) + TOINT(_a[3]) < TOINT(_b[1]) + TOINT(_b[3]) {
+						_vy = -_avy
+					}
+					else {
+						_vy = _avy
+					}
+				}
+				_flip = 1
+			}
+		}
+		if _flip == 0 {
+			_vx = -_vx
+			_vy = -_vy
+		}
+		ato5_bounce["vx"] = _vx
+		ato5_bounce["vy"] = _vy
+		ato5_bounce_ask = 0
+		// ぶつかったところで、いったん止まって、次の OnSecondChange から転がり直す
+		ato5_bounce_at = ATO5_NOW() + 1
+	}
+	""
+}
+
+// お嬢 (\0) が、他のゴーストの窓にぶつかった。窓の矩形は取れないので (プロパティにない)、来た道を戻る。
+// 自分のゴーストの置き時計ゅうとの重なり (名前/0-名前/1) も届くが、それは OnOverlap が扱うので、ここでは見ない。
+// 言うのは、他のゴーストの窓だったという事実と、接触の回数だけ (相手の名前は言わない)
+OnOtherOverlap
+{
+	_s = ""
+	if ATO5_BOUNCE_REACT {
+		_me = ATO5_BOUNCE_MOVER(reference[2], reference[3])
+		if _me != "" && ATO5_BOUNCE_OTHERPAIR(reference[0], reference[1], _me) {
+			_now = ATO5_NOW()
+			ato5_bounce_bumped = _now
+			ato5_bounce_bumps++
+			ato5_bounce["vx"] = -TOINT(ato5_bounce["vx"])
+			ato5_bounce["vy"] = -TOINT(ato5_bounce["vy"])
+			ato5_bounce_at = _now + 1
+			_s = "\0\![moveasync,cancel]" + ATO5_BUMP_OTHER(ato5_bounce_bumps) + "\e"
+		}
+	}
+	_s
+}
+
+// 計算した壁の外 (作業領域の外) に、お嬢の窓が出た。タスクバーやモニタの配置が変わったときの保険。
+// 既定の重なり判定範囲 (seriko.overlap.ratio 80) は窓より小さいので、ふつうは計算した壁で跳ね返るほうが先で、ここには来ない。
+// 止まって、範囲から取り直す (OnAto5BounceInit が、はみ出していたら中へ戻す)。1 回の二度寝に 5 回まで
+OnOffscreen
+{
+	_s = ""
+	if ATO5_BOUNCE_REACT && ato5_bounce_edge < 5 {
+		_me = ATO5_BOUNCE_MOVER(reference[2], reference[3])
+		if _me != "" && ASEARCH(_me, SPLIT(reference[0], CHR(1))) >= 0 {
+			ato5_bounce_edge++
+			ato5_bounce_bumped = ATO5_NOW()
+			_s = "\0\![moveasync,cancel]" + ATO5_BOUNCE_PROBE + "\e"
+		}
+	}
+	_s
+}
+
+//------------------------------------------------------------------------------
+// 転がって寝ている間は、カーソルから逃げる (OnMouseMove。寝ているのに、起こしに来た手をよける)。
+// カーソルがお嬢の窓の上を動いたら、カーソルと反対の向きへ、少し速く転がり直す (横は毎秒 90、縦は 60 ピクセルまで)。
+// 1 回の二度寝に ATO5_FLEE_MAX 回まで、4 秒以上あけて逃げる (それを過ぎれば、つかまえてドラッグで止められる)。
+// 応答のスクリプトは話を切るので、終了待ちと終了すると決めた後は逃げない
+//------------------------------------------------------------------------------
+
+ATO5_FLEE_MAX
+{
+	10
+}
+
+// 今、カーソルから逃げてよいか (転がっている区間の最中か、ぶつかった後の間で、上限と間を守っているとき)
+ATO5_FLEE_OK
+{
+	_now = ATO5_NOW()
+	if ato5_nap_until > 0 && ato5_bounce_at > 0 && ato5_bounce_off == 0 && ato5_close_until == 0 && !ato5_bye && ato5_bounce_flee < ATO5_FLEE_MAX && _now - ato5_bounce_fled >= 4 && _now - ato5_bounce_bumped >= 2 && TOINT(ato5_bounce["vx"]) != 0 && TOINT(ato5_bounce["vy"]) != 0 {
+		1
+	}
+	else {
+		0
+	}
+}
+
+// カーソルから逃げる。_argv: 0, 1 = カーソルの位置 (お嬢の窓のローカル座標。サーフェスは 231x460)。
+// 向きと速さを変えて止め、窓の位置を問い合わせる (応答の OnAto5BounceInit が、今の位置から次の区間を出し、寝言を添える)
+ATO5_FLEE
+{
+	_avx = TOINT(ato5_bounce["vx"])
+	if _avx < 0 {
+		_avx = -_avx
+	}
+	_avy = TOINT(ato5_bounce["vy"])
+	if _avy < 0 {
+		_avy = -_avy
+	}
+	_avx = _avx * 3 / 2
+	if _avx > 90 {
+		_avx = 90
+	}
+	_avy = _avy * 3 / 2
+	if _avy > 60 {
+		_avy = 60
+	}
+	// カーソルが窓の中心より左なら右へ、上なら下へ
+	if TOINT(_argv[0]) < 115 {
+		ato5_bounce["vx"] = _avx
+	}
+	else {
+		ato5_bounce["vx"] = -_avx
+	}
+	if TOINT(_argv[1]) < 230 {
+		ato5_bounce["vy"] = _avy
+	}
+	else {
+		ato5_bounce["vy"] = -_avy
+	}
+	ato5_bounce_flee++
+	ato5_bounce_fled = ATO5_NOW()
+	ato5_bounce_flee_say = 0
+	if RAND(2) == 0 {
+		ato5_bounce_flee_say = 1
+	}
+	"\0\![moveasync,cancel]" + ATO5_BOUNCE_PROBE + "\e"
+}
+
+// カーソルから逃げたときの寝言 (\e は付けない)。_argv[0] は、この二度寝で逃げた回数。置き時計ゅうは数えた事実だけを言う
+ATO5_FLEE_LINE : nonoverlap
+{
+	"\0\s[21]……ん……\w9\n……さわらせ……ませんわ……zzz"
+	"\0\s[21]……ごろん……\w9\n……つかまり……ませんわ……zzz"
+	"\0\s[21]……ふふ……\w9\n……こっち……ですわ……zzz"
+	"\0\s[21]……むにゃ……\w9\n……起こしに……来ましたわね……zzz\w9\1\s[10]ピ。オ嬢ガ、カーソルカラ逃ゲマシタ。\w9\nコノ二度寝デ、%(_argv[0])回目デス。"
+	"\0\s[21]……侍女……？\w9\n……まだ……一度目……zzz\w9\1\s[11]ピ。……寝トルノニ、ヨケヨッタ。"
+	"\0\s[21]……zzz\w9\1\s[10]ピ。カーソルヲ、感知シタヨウデス。\w9\n\s[11]……寝相ヤナクテ、逃ゲトルヤロ。"
+}
+
+// 置き時計ゅうにぶつかったときの、お嬢の寝言と、置き時計ゅうの一言 (\e は付けない)。_argv[0] はこの二度寝の接触の回数。
+// 置き時計ゅうが言うのは事実だけ (接触したこと、回数、動かないこと)。寝てはいない
+ATO5_BUMP_CLOCK : nonoverlap
+{
+	"\0\s[21]……ごつん……\w9\n……ふかふかでは……ありませんわ……zzz\w9\1\s[10]ピ。接触デス。\w9\nコノ二度寝デ、%(_argv[0])回目デス。"
+	"\0\s[21]……むにゃ……\w9\n……枕……かたい……zzz\w9\1\s[11]ピ。私ハ、枕チャウ。\w9\n\s[10]置キ時計デス。"
+	"\0\s[21]……いたっ……\w9\n……ぼんぼん……ぼよん……zzz\w9\1\s[10]ピ。オ嬢ガ、私ニ衝突シマシタ。\w9\n自分デハ、動ケマセン。"
+	"\0\s[21]……ここ……かたい……\w9\n……壁……？……zzz\w9\1\s[11]ピ。壁チャウ。\w9\n\s[10]置キ時計デス。"
+	"\0\s[21]……ごろ……ごつ……\w9\n……あと5分……zzz\w9\1\s[10]ピ。接触、%(_argv[0])回目。\w9\n\s[11]……ドケ、トハ言ワヘンケド。"
+}
+
+// 他のゴーストの窓にぶつかったときの、お嬢の寝言と、置き時計ゅうの一言 (\e は付けない)。_argv[0] はこの二度寝の接触の回数。
+// 相手の名前は言わない
+ATO5_BUMP_OTHER : nonoverlap
+{
+	"\0\s[21]……むにゃ……\w9\n……ここも……ふかふかでは……zzz\w9\1\s[10]ピ。他ノゴースト様ノ窓ニ、接触シマシタ。"
+	"\0\s[21]……ごつん……\w9\n……壁……？……zzz\w9\1\s[11]ピ。壁チャウ。\w9\n\s[10]他ノゴースト様ノ窓デス。"
+	"\0\s[21]……いたっ……\w9\n……もう少し……だけ……zzz\w9\1\s[10]ピ。接触ハ、%(_argv[0])回目デス。\w9\n\s[11]……隣ノ方ニ、失礼ヤデ。"
+	"\0\s[21]……あら……\w9\n……お隣……の……寝台……zzz\w9\1\s[10]ピ。他ノゴースト様ノ窓デス。\w9\n寝台チャウ。"
+}
+
+// 起きた直後の寝ぼけ
+ATO5_WAKE : nonoverlap
+{
+	"今度こそ本当に起きましたわ。\w9たぶん。"
+	"ええと……あなた、どなたでしたかしら。\w9\n\s[22]……ああ、思い出しましたわ。\w9思い出しましたとも。"
+	"夢の中でも、あと5分と言っていた気がしますわ。"
+	"今は何時でして？\w9\n\s[20]……聞かないでおきますわ。"
+	"わたくし、ずっと起きていましたのよ？\w9\n\s[20]目を閉じていただけですわ。"
+	"夢の中では、ちゃんと起きましたのよ？\w9\n\s[20]……起きた夢、ですけれど。"
+	"あら、まだ明るいですわね。\w9\n\s[20]ではもう少し……\w9\n\s[22]いえ、起きていますわ！"
+	"ぼんぼんは……\w9ありますわね。\w9\n\s[5]よかったですわ。"
+	"わたくし、寝言を言っていませんでした？\w9\n\s[22]言っていませんわよね？\w9\n\s[9]言っていないと、おっしゃいませ！"
+	"今のは二度寝ではなく、\w9\n\s[6]睡眠の延長ですわ。"
+	"スリッパが……\w9\n\s[20]……あら、今日も逆ですわ。"
+	"ええと、侍女は……\w9\n\s[22]……いませんでしたわね。\w9\n\s[20]自分で起きるなんて、珍しいですわ。"
+}
+
+ATO5_DREAM : nonoverlap
+{
+	"……むにゃ……あと5分……"
+	"……わたくしは……起きて……いますわ……zzz"
+	"……お仕事……？\w9あと5分したら……"
+	"……ふふ……もう少し……だけ……"
+	"……終了ボタンは……明日……押して……zzz"
+	"……カーテンの……向こうは……\w9\n……ずっと……夜……zzz"
+	"……雨……\w9\n……雨の音……\w9\n……起きなくて……いい……zzz"
+	"……月曜日が……\w9\n……来ましたら……\w9\n……わたくし……不在……zzz"
+	"……ぼんぼん……\w9\n……三代目……\w9\n……よろしく……ね……zzz"
+	"……ボタン……\w9\n……五つ目……\w9\n……ずれて……ますわ……zzz"
+	"……日曜日……\w9\n……明日も……日曜日……zzz"
+	"……アホ毛……\w9\n……ちがいます……\w9\n……気品……zzz"
+	"……焼き菓子……\w9\n……もう一つ……\w9\n……あと5分……zzz"
+	"……5分……\w9\n……進めて……ありますもの……\w9\n……まだ……ありますわ……zzz"
+	"……槌が……ありませんの……\w9\n……鳴りませんの……\w9\n……ふふ……zzz"
+	"……紅茶が……\w9\n……冷めて……ますわ……\w9\n……あと5分……zzz"
+	"……おはよう……\w9\n……ございます……\w9\n……もうひと眠り……zzz"
+	"……わたくしの……枕……\w9\n……持って……いかないで……zzz"
+	"……右……\w9\n……ちがう……左……\w9\n……スリッパ……zzz"
+	"……廊下が……\w9\n……長い……\w9\n……三歩で……疲れましたわ……zzz"
+	"……起きたら……\w9\n……ちゃんと……\w9\n\s[20]……しますわ……だから……\w9\s[21]……あと5分……zzz"
+	"……お布団が……\w9\n……ずり落ちて……\w9\n……ひっぱって……zzz"
+}

@@ -8,4 +8,8 @@ charset.extension, UTF-8
 
 include, system_config.txt
 
-dic, main.dic
+dic, dic/ato5/main.dic
+dic, dic/ato5/boot.dic
+dic, dic/ato5/nap.dic
+dic, dic/ato5/mouse.dic
+dic, dic/ato5/talk.dic
