@@ -144,6 +144,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <scripts>/dump-surface.ps1 -
 | `devtools/balloon/make-balloon.ps1` | 同梱バルーン `ato5fun/`（画像すべてと、`devtools/balloon/text/` のテキストのコピー） | `devtools/balloon/text/` |
 | `devtools/menu/make-menu.ps1` | `ghost/master/menu/menu_*.png`（\0 用）と `menu_clock_*.png`（\1 用） | なし |
 | `devtools/thumbnail/make-thumbnail.ps1` | ルートの `thumbnail.png`（560x315） | `devtools/thumbnail/text.txt` |
+| `devtools/site/make-site-images.py`（Python） | 紹介サイト `site/img/` の画像（立ち絵、表情の切り抜き、favicon、OGP `ogp.png` 1200x630）。`thumbnail.png` と同じ夜空の絵柄 | OGP の文字だけスクリプトの中 |
 | `devtools/icon/make-icon.ps1` | タスクトレイのアイコン `ghost/master/icon/awake.png`（surface0 の顔。静止画）と `nap.png`（surface21 の寝顔に z → zZ → zZz。1 コマ 0.9 秒の APNG） | なし |
 
 ```

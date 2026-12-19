@@ -15,7 +15,8 @@
   - `.ukagaka/` は先頭が `.` のフォルダなので、`auto_deploy.yml` の `actions/upload-pages-artifact` は v3 のままにする（v4 は隠しファイルを含めない）。
   - 立ち絵やアイコンを作り直したら、`.ukagaka/` の複製も入れ替える。
 - 同梱バルーン `ato5fun/`（名前「あと5分ちゃん」）: ルートの `install.txt` の `balloon.directory,ato5fun` で nar に同梱する。ゴーストの更新からは `.updateignore` で外し、バルーン自身の更新ファイルは skill の `build-site.ps1` が `https://ponadocs.shillest.net/ato5fun/ato5fun/` に出す（バルーンの `descript.txt` の `homeurl`）。ゴーストの `descript.txt` の `balloon` / `default.balloon.path` で既定のバルーンにしている。`ato5fun/` の中身は `devtools/balloon/make-balloon.ps1` が作るので、直接は直さない（テキストは `devtools/balloon/text/`）
-- readme: `readme.md`（Markdown。`ghost/master/descript.txt` の `readme,readme.md`）。概略と、遊ぶ前に要る説明だけを書く（どんな嫌ゴかの予告、ふつうモードの入り方、止め方、安全の手引き？（レギュレーションに合わせたネタの節）、動作環境、ライセンスとクレジット）。ゴーストが**なにをするか**の説明は、ネタバレなので `netabare.md`（ルート。nar と更新ファイルに入る）に書く。
+- readme: `readme.md`（Markdown。`ghost/master/descript.txt` の `readme,readme.md`）。嫌ゴ福袋2027 の「readmeは起動前に読んでもらえないものだと思ってください。」にもとづき、**わざと骨抜き**にしてある。入れるのは、概略、紹介サイトへのリンク、実害を避ける最低限（終了は必ず終わること、SSP の強制終了、ふつうモード、消し方、書き込み・通信の有無）、ライセンスとクレジット（YAYA の BSD 3-Clause 全文を含む）だけ。大半の説明（どんな嫌ゴか、ふつうモード、止め方、安全の手引き？、動作環境、権利）は、紹介サイト `site/index.html` にある。ゴーストが**なにをするか**の詳しい説明は、ネタバレなので `netabare.md`（ルート。nar と更新ファイルに入る）に書く。
+- 紹介サイト: `site/index.html`（`.narignore` で nar と更新ファイルから外し、skill の `build-site.ps1` が Pages の https://ponadocs.shillest.net/ato5fun/ に出す）。意匠は同梱バルーンのもの（お嬢は枕カバー: パジャマの水色の地、ラベンダーの縁、桃色の点線のステッチ、月の黄色、すみれ色の文字。置き時計ゅうは木の置き時計: クリーム色の文字盤、木枠、真鍮のねじ、胡桃色の文字。暗い装いは `thumbnail.png` の夜空）。文字を桃色や黄色にしない（飾りの線と星だけ。字には深い桃色 `--pink-ink` と濃いすみれ色 `--link` を使う）。吹き出しは画像でなく HTML と CSS で描いてある（台詞は実際のもの。辞書を変えたら合わせる）。画像（立ち絵、表情、OGP、favicon）は `python devtools/site/make-site-images.py` が `site/img/` に作る（シェルや `thumbnail.png` の絵柄を変えたら作り直す）。OGP と Twitter Card（`og:image` は https://ponadocs.shillest.net/ato5fun/img/ogp.png、1200x630）は `<head>` に入れてある。ネタ（電気を消すスイッチ、00:00 にならない札、閉じるのに5分かかる「このページを閉じる」、5分いると置き時計ゅうが話す）はネタなので、足しても削ってもよいが、`prefers-reduced-motion` と、タブの × でいつでも閉じられることを守る。裏設定（お嬢の正体）は書かない。
 - 元にしたテンプレートやゴースト: なし（新規作成）
 - SHIORI: YAYA（`yaya.dll` 6.8.11.0 = Tc608-11、YAYA 6）。文字コード: UTF-8
 - YAYA の仕様書: https://yaya-shiori.github.io/yaya-docs/ （文法と関数は推測で書かず、ここで確かめる）
@@ -23,7 +24,7 @@
 ## ライセンス
 
 - このゴーストのために作ったもの（辞書、シェル、readme など）: The Unlicense（ルートの `LICENSE`）。改変・再配布自由。
-- 同梱物は別: `ghost/master/yaya.dll` は BSD-3-Clause（整備班。バイナリを配る以上、著作権表示とライセンス全文を `readme.md` に載せ続ける。yaya.dll を更新したらそこも確かめる）、`ghost/master/dic/system/` は yaya-dic の The Unlicense。
+- 同梱物は別: `ghost/master/yaya.dll` は BSD-3-Clause（整備班。バイナリを配る以上、著作権表示とライセンス全文を `readme.md` に載せ続ける（紹介サイトにも載せているが、サイトは nar に入らないので、readme が本体）。yaya.dll を更新したらそこも確かめる）、`ghost/master/dic/system/` は yaya-dic の The Unlicense。
 - 辞書: The Unlicense
 - 同梱バルーン、右クリックメニューの画像（`ghost/master/menu/`）、サムネイル（ルートの `thumbnail.png`）: The Unlicense。`devtools/balloon/`、`devtools/menu/`、`devtools/thumbnail/` のスクリプトで描いたもの（キャラクターの絵はシェルの画像）
 - シェル: The Unlicense。画像は画像生成 AI（gpt-image）でこのゴースト用に新規に生成し、`ukagaka-developer` の `image.ps1` で加工したもの。
@@ -203,4 +204,4 @@ Claudia の内面は、Claude という誠実で有能な芯。お嬢の内面�
 - ゴーストの切り替えとアンインストール（消滅）は引き止めない。嫌味は言ってよいが、`\w` を積んで実質的に拒むことや、`\-` を入れることはしない。
 - ドロップされたファイルは開かない・読まない（名前だけ使う）。nar と zip には反応せず、SSP のインストールに任せる。
 - ふつうモード（`ato5_normal`、判定は `ATO5_NORMAL`、切り替えはアンカー `\_a[OnAto5Normal,1|0|quit]...\_a`。`\q` の選択肢は待つ間に再生不能になって終了待ちや二度寝が止まるので使わない）では、普段使いの邪魔になるものだけを切る: 終了の引き延ばし（`OnClose` がすぐ `\-`。`ato5_last_bye_at` は残さない）、勝手な二度寝とモニタの中を転がること（`ATO5_NAP_BEGIN` を呼ぶところすべて）、布団から出てこない起動（`ATO5_FUTON_BEGIN`）、頼まれていない入力ボックス（`ATO5_ASK_BOX`）、トレイからの通知（`ATO5_NOTIFY`）、寝ぼけた文字送り（`ATO5_SLOW`）、ファイルのドロップへの応答（応答すると SSP の既定の処理が止まる）、`OnAITalk` の5分待ち。普段使いの邪魔になる仕組みを新しく足したら、`ATO5_NORMAL` で止める。入口は置き時計ゅうのダブルクリック（`ATO5_NORMAL_CHOICE`）と、最初の `OnClose` の選択肢。
-- 挙動を変えたら、`netabare.md`（なにをするか）の説明も合わせる。「安全の手引き？」に書いた事実（書き込むもの、動かすもの、自分から開くもの）と、止め方、ふつうモードの入り方を変えたときは、`readme.md` も直す。ゴーストの**ネタ**（台詞の中身、置き時計ゅうの決まり文句、仕掛けの名前）は、`readme.md` に書かない。
+- 挙動を変えたら、`netabare.md`（なにをするか）の説明も合わせる。「安全の手引き？」に書いた事実（書き込むもの、動かすもの、自分から開くもの）と、止め方、ふつうモードの入り方を変えたときは、紹介サイト（`site/index.html`）を直し、`readme.md` の「これだけは」にも関わるなら、そちらも直す。ゴーストの**ネタ**（台詞の中身、置き時計ゅうの決まり文句、仕掛けの名前）は、`readme.md` に書かない（紹介サイトには、実際の台詞を少しだけ載せている）。
