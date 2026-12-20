@@ -186,6 +186,7 @@ Claudia の内面は、Claude という誠実で有能な芯。お嬢の内面�
 - ツールチップ（`surfaces.txt` の `sakura.tooltips` / `kero.tooltips`）: Face / Bust / Head / Futon と ClockFace / Dial に、さわったときの注意書き（Pillow / Feet / Knob には付けない）。名前ごとなので、正装の surface30 でも同じ文が出る（Bust は「パジャマのボタン」のまま。正装は一瞬なので許している）
 - surface30 の元画像は `devtools/dress/dress-source.png`（gpt-image が surface0 を 768x1536 に拡大した絵を編集したもの）。`image.ps1 edit dress-source.png 'threshold 128' 'resize 231x462 filter=box' 'crop 0,1,231,460'` で作った。
 - 画像がない番号、トークで使わないサーフェス（アニメーション用の部品など）: 101（瞬きのパーツ。目だけ）、102（口パクのパーツ。口だけ）、201-203（Zzz のパーツ）、900（\0 のダーク用の暗い層。231x460）、901（\1 のダーク用の暗い層。117x160）
+- サーフェスの名前と一覧: `shell/master/surfacetable.txt`（SSP の開発用パレットの「サーフィステスト」などで使う）。表情・正装・布団・置き時計ゅうの番号と名前は、上の表と合わせてある。部品（101、102、201-203、900、901）は `group,__disabled` に `__parts` として入れて、一覧に出さない。`option,DisableNoDefineSurfaces` で、定義も名前も無いサーフェスは一覧に出さない。サーフェスや部品を足したら、ここにも足す。
 - ダークモードの立ち絵（着せ替え）: 全サーフェス（0-9、20-25、30、40 と、\1 の 10、11）に、着せ替え `animation999`（`animation999.interval,bind`）を足し、真っ黒で半透明の層（900 / 901）を `blend-multiply-fast`（外形を変えず、不透明なところだけ乗算）で重ねて、立ち絵全体を約 3 割暗くする。層の画像は `devtools/dark/make-dark-layer.ps1` が作る（`-Alpha` で濃さ、`-Red` `-Green` `-Blue` で色を変えられる。今は黒で alpha 80 = 31 % 暗く）。
   - 着せ替えは `sakura.bindgroup999.name,明暗,ダーク` / `kero.bindgroup999.name,明暗,ダーク`（`shell/master/descript.txt`）。着せ替えメニューは `sakura.menu,hidden` / `kero.menu,hidden` で隠してあり、辞書（`ATO5_DARK_APPLY`）が `\![bind,明暗,ダーク,1/0]` で切り替える。
   - 瞬き（101）、口パク（102）、Zzz（201-203）の部品には、定義しない。本体の着せ替えが、あとから重なる部品の上まで覆うので、部品にも定義すると二重に暗くなる（SSP の `dump-surface.ps1 -Bind` で確かめた。部品の中だけ 0.68 × 0.68 になり、四角い染みに見える）。
