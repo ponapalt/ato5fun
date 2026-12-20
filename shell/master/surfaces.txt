@@ -151,6 +151,19 @@ surface.append21
 	animation1.pattern3,overlay,-1,1800,0,0
 }
 
+// ダークモード: 立ち絵全体を暗くする着せ替え (アニメーション ID 999。descript.txt の bindgroup999 「明暗,ダーク」)。
+// 真っ黒で半透明の層 (surface900 = \0 の 231x460、surface901 = \1 の 117x160。devtools/dark/make-dark-layer.ps1 が作る) を、
+// blend-multiply-fast (外形は変えず、不透明なところだけ乗算) で重ねる。
+// 瞬き (101)、口 (102)、Zzz (201-203) の部品には、定義しない。本体の着せ替えが、あとから重なる部品の上まで覆うので、
+// 部品にも定義すると二重に暗くなる (SSP の描画で確かめた。部品の中だけ 0.68 × 0.68 になり、四角い染みに見える)。
+// 着せ替えメニューは descript.txt で隠し、辞書が \![bind,明暗,ダーク,1/0] で切り替える (ATO5_DARK_APPLY)
+// surface.append は、すでにある定義にしか付かないので、surface10,11 の定義の後ろにある \1 側の定義 (下) とは分けてある
+surface.append0-9,20-25,30,40
+{
+	animation999.interval,bind
+	animation999.pattern0,blend-multiply-fast,900,0,0,0
+}
+
 // 当たり判定にカーソルを乗せたときのツールチップ
 sakura.tooltips
 {
@@ -174,6 +187,14 @@ surface.append11
 {
 	element0,overlay,surface10.png,0,0
 	element1,overlay,face11.png,0,0
+}
+
+// ダークモードの着せ替え (上の animation999 の \1 側。surface11 は上の surface10,11 の定義で初めてできるので、その後ろに書く)。
+// surface.append は、すでにある定義にしか付かない
+surface.append10,11
+{
+	animation999.interval,bind
+	animation999.pattern0,blend-multiply-fast,901,0,0,0
 }
 
 kero.tooltips

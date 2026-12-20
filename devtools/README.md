@@ -142,6 +142,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <scripts>/dump-surface.ps1 -
 | スクリプト | 作るもの | 日本語の文字 |
 |---|---|---|
 | `devtools/balloon/make-balloon.ps1` | 同梱バルーン `ato5fun/`（画像すべてと、`devtools/balloon/text/` のテキストのコピー） | `devtools/balloon/text/` |
+| `devtools/dark/make-dark-layer.ps1` | `shell/master/surface900.png`（\0、231x460）と `surface901.png`（\1、117x160）。ダークモードの立ち絵を暗くする、黒で半透明の層（`-Alpha` で濃さ、`-Red` `-Green` `-Blue` で色） | なし |
 | `devtools/menu/make-menu.ps1` | `ghost/master/menu/menu_*.png`（\0 用）と `menu_clock_*.png`（\1 用）、SSP のダークモード用の `menu_dark_*.png` と `menu_clock_dark_*.png` | なし |
 | `devtools/thumbnail/make-thumbnail.ps1` | ルートの `thumbnail.png`（560x315） | `devtools/thumbnail/text.txt` |
 | `devtools/site/make-site-images.py`（Python） | 紹介サイト `site/img/` の画像（立ち絵、表情の切り抜き、favicon、OGP `ogp.png` 1200x630）。`thumbnail.png` と同じ夜空の絵柄 | OGP の文字だけスクリプトの中 |
@@ -156,7 +157,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File devtools/icon/make-icon.ps1
 
 - `ato5fun/` の中は生成物です。直接直さず、スクリプトか `devtools/balloon/text/` を直して作り直します。
 - バルーンの本文は、1 行に全角 25 文字（`font.height,14`）、\0 は 10 行、\1 は 5 行入ります。トークは SSP 標準のバルーン「ssp」（24 文字 × 10 行、相方 5 行）で書かれてきたので、それより狭くしないこと。大きさや文字を変えるときは、`descript.txt` の行数の説明と `validrect` も合わせます。
-- ダーク用のバルーン（4〜7 番。4/5 がふつうの大きさ、6/7 が縦長。奇数は右向き）は、同じ形を夜の配色で描いたものです。`make-balloon.ps1` の `$lookSD`（深いすみれ色の枕カバー）と `$lookKD`（くるみ色の置き時計）で色を決め、文字の色は `text/dark-sakura.txt` と `text/dark-kero.txt` が `balloon?4s.txt` 〜 `balloon?7s.txt` になります。使うのは辞書の `ATO5_BALLOON_APPLY`（`ghost/master/dic/ato5/main.dic`）で、SSP がダークモードのとき `\b[4]` を差し込みます。矢印、マーカー、入力ボックス、サムネイルは、ふつうのままです。ふつうのバルーンの高さや行数を変えたら、ダーク用も同じ高さにそろえます。
+- ダーク用のバルーン（4〜7 番。4/5 がふつうの大きさ、6/7 が縦長。奇数は右向き）は、同じ形を夜の配色で描いたものです。`make-balloon.ps1` の `$lookSD`（深いすみれ色の枕カバー）と `$lookKD`（くるみ色の置き時計）で色を決め、文字の色は `text/dark-sakura.txt` と `text/dark-kero.txt` が `balloon?4s.txt` 〜 `balloon?7s.txt` になります。使うのは辞書の `ATO5_DARK_APPLY`（`ghost/master/dic/ato5/main.dic`）で、ダークモードのとき `\b[4]` を差し込みます（立ち絵の着せ替えも同じ関数が差し込みます）。矢印、マーカー、入力ボックス、サムネイルは、ふつうのままです。ふつうのバルーンの高さや行数を変えたら、ダーク用も同じ高さにそろえます。
 - 配色: \0 は、パジャマの水色の地（250,249,255 → 232,237,252）、髪のラベンダーの縁（122,86,165）、ナイトキャップの桃色のステッチ（236,145,186）、月の黄色（240,196,104）、夜のすみれ色の文字（62,47,91）。\1 は、クリーム色の文字盤（254,248,238 → 245,229,206）、木の枠（190,125,88）、真鍮（222,180,102）、胡桃色の文字（74,44,28）。メニューの文字色は `ghost/master/dic/ato5/mouse.dic` の `ATO5_MENU_COLOR` にもあります。
 - 「11時55分」（あと5分）の針は、バルーンの \1 の透かしと、\1 のメニューのサイドバーの文字盤にあります。
 - トレイのアイコンは、SSP 2.9.40 以降で PNG と APNG を読めます（それより前の SSP は .ico しか読めないので、SSP の標準のアイコンになります）。`make-icon.ps1` は `image.ps1` で切り抜いたコマを、自前で APNG につなぎます。

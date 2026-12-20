@@ -659,8 +659,9 @@ OnBatteryCritical
 // 着せ替え、更新、インストール
 //------------------------------------------------------------------------------
 
-// 吹き出しのダークモード。どちらも NOTIFY (起動の初期と、変わったとき) で届く状態を覚えるだけで、話さない。
-// 使うのは main.dic の ATO5_BALLOON_APPLY (OnTranslateInternal.ato5fun から)。
+// 立ち絵と吹き出しのダークモード。どちらも、起動の初期と変わったときに届く状態を覚えるだけで、話さない
+// (OnDarkTheme は、変わったときだけ、立ち絵の着せ替えのための空のスクリプトを返す。下)。
+// 使うのは main.dic の ATO5_DARK_APPLY (OnTranslateInternal.ato5fun から)。
 // 起動直後は ATO5_BOOT より先に来ることがあるので、ATO5_INIT では消さない。
 OnNotifyBalloonInfo
 {
@@ -675,7 +676,11 @@ OnNotifyBalloonInfo
 	""
 }
 
-// Reference0 は SSP のアプリ設定 (1 がダーク)。Reference1 の OS 設定は見ない
+// Reference0 は SSP のアプリ設定 (1 がダーク)。Reference1 の OS 設定は見ない。
+// 起動のとき (NOTIFY) は覚えるだけ。実行中に切り替わったとき (GET) は、すぐ立ち絵を替えるため、
+// 何も言わない空のスクリプト (\0\1\e) を返す。OnTranslateInternal.ato5fun が、両方の話者に着せ替えを差し込む。
+// 今の明暗が、すでに立ち絵と同じなら (手動の設定が固定しているときなど)、何も返さない。
+// 寝ている間や終了待ちの間は、返さない (次の話に着せ替えが付く)
 OnDarkTheme
 {
 	void ATO5_REC_INIT
@@ -685,6 +690,18 @@ OnDarkTheme
 	else {
 		ato5_dark = 0
 	}
+	_s = ""
+	_d = ATO5_DARK_NOW()
+	if REQ.COMMAND == "GET" && !ATO5_BUSY && (ato5_dress_dark[0] != _d || ato5_dress_dark[1] != _d) {
+		_s = "\0\1\e"
+	}
+	_s
+}
+
+// シェルが替わると、立ち絵の着せ替えは新しいシェルの既定 (ふつう) に戻る。話さず、次の話でもう一度明示する
+OnShellChanged
+{
+	ato5_dress_dark = (-1, -1)
 	""
 }
 

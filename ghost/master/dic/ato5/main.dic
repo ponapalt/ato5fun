@@ -51,7 +51,8 @@ ATO5_NOW
 ATO5_INIT
 {
 	aitalkinterval = 0	// 辞書本体のランダムトークは使わず、OnSecondChange で自前に話す
-	ato5_bdark_on = (0, 0)	// [\0, \1] それぞれ、最後に出したスクリプトでダーク用の吹き出しにしたか (ATO5_BALLOON_APPLY。起動直後の吹き出しはふつうのもの)
+	ato5_bdark_on = (0, 0)	// [\0, \1] それぞれ、最後に出したスクリプトでダーク用の吹き出しにしたか (ATO5_DARK_APPLY。起動直後の吹き出しはふつうのもの)
+	ato5_dress_dark = (-1, -1)	// [\0, \1] それぞれ、今の立ち絵の着せ替え「明暗,ダーク」の状態 (1 = ダーク、0 = ふつう、-1 = 分からない。SSP が前回の状態を覚えているので、起動後の最初の 1 回は必ず出す)
 	ato5_nap_until = 0
 	ato5_nap_round = 0
 	ato5_nap_start = 0	// 二度寝を始めた時刻 (借金帳に寝た時間を付ける)
@@ -211,21 +212,32 @@ ATO5_DARK_NOW
 	}
 }
 
-// 同梱バルーン「あと5分ちゃん」が使われていて、ダークにするとき (ATO5_DARK_NOW) だけ、吹き出しをダーク用にする
-// (\0 / \1 のどちらも \b[4]。縦長は \b[6] だが、今は使わない)。ふつうの吹き出しは \b[0]。
-// ato5_balloon_own は OnNotifyBalloonInfo (talk.dic) が入れる。
-// 台詞が自分で \b[ を書いているとき、バルーンが違うときは、何もしない。
-// SSP は \b を覚えているかもしれないので、話者ごと (\0 と \1) に、ダーク用にしたかを覚えておき (ato5_bdark_on)、
-// ダークからふつうに戻るときは、その話者に一度だけ \b[0] を出す。
-// スクリプトに \b[n,--fallback=0] を入れるのは、各話者の最初の 1 回だけ
-ATO5_BALLOON_APPLY
+// ダークにするとき (ATO5_DARK_NOW)、スクリプトの話者 (\0 と \1) ごとに、最初のタグの直後へ次の 2 つを差し込む。
+//   1. 立ち絵の着せ替え \![bind,明暗,ダーク,1/0] (シェルの animation999。surfaces.txt)。
+//      SSP は着せ替えの状態を覚えていて、起動しただけでは前回のまま残るので、起動後の最初の 1 回は、必ず明示して出す。
+//      そのあとは、今の状態 (ato5_dress_dark。-1 = 分からない) と違うときだけ出す。
+//   2. 同梱バルーン「あと5分ちゃん」が使われているとき (ato5_balloon_own。OnNotifyBalloonInfo が入れる) だけ、
+//      吹き出し \b[4,--fallback=0] (縦長は \b[6] だが、今は使わない)。ふつうに戻すときは \b[0]。
+//      SSP は \b を覚えているかもしれないので、話者ごとにダーク用にしたかを覚え (ato5_bdark_on)、
+//      ダークからふつうに戻るときだけ、その話者に一度 \b[0] を出す。台詞が自分で \b[ を書いているときは何もしない。
+// 立ち絵は、どのバルーンでも変える (バルーンの有無に関わらない)
+ATO5_DARK_APPLY
 {
 	_s = TOSTR(_argv[0])
+	_dark = ATO5_DARK_NOW()
+	_own = 0
 	if ato5_balloon_own == 1 && STRSTR(_s, "\b[", 0) < 0 {
-		_dark = ATO5_DARK_NOW()
-		for _sc = 0 ; _sc < 2 ; _sc++ {
-			_p = STRSTR(_s, "\" + TOSTR(_sc), 0)
-			if _p >= 0 {
+		_own = 1
+	}
+	for _sc = 0 ; _sc < 2 ; _sc++ {
+		_p = STRSTR(_s, "\" + TOSTR(_sc), 0)
+		if _p >= 0 {
+			_ins = ""
+			if ato5_dress_dark[_sc] != _dark {
+				_ins = "\![bind,明暗,ダーク," + TOSTR(_dark) + "]"
+				ato5_dress_dark[_sc] = _dark
+			}
+			if _own == 1 {
 				_id = -1
 				if _dark == 1 {
 					_id = 4
@@ -234,22 +246,25 @@ ATO5_BALLOON_APPLY
 					_id = 0
 				}
 				if _id >= 0 {
-					_s = SUBSTR(_s, 0, _p + 2) + "\b[" + TOSTR(_id) + ",--fallback=0]" + SUBSTR(_s, _p + 2, STRLEN(_s))
+					_ins = "\b[" + TOSTR(_id) + ",--fallback=0]" + _ins
 					ato5_bdark_on[_sc] = _dark
 				}
+			}
+			if _ins != "" {
+				_s = SUBSTR(_s, 0, _p + 2) + _ins + SUBSTR(_s, _p + 2, STRLEN(_s))
 			}
 		}
 	}
 	_s
 }
 
-// 全イベントの返答のスクリプトに、バルーンの切り替えを足す (shiori3.dic が先に呼ぶ内部トランスレート)。
+// 全イベントの返答のスクリプトに、ダークの切り替え (立ち絵とバルーン) を足す (shiori3.dic が先に呼ぶ内部トランスレート)。
 // 返答がスクリプトでないイベント (On_ で始まるメニューの画像など、小文字始まりのリソース) には当てない
 OnTranslateInternal.ato5fun
 {
 	_e = TOSTR(SHIORI3FW.Eventid)
 	if SUBSTR(_e, 0, 2) == "On" && SUBSTR(_e, 0, 3) != "On_" {
-		ATO5_BALLOON_APPLY(_argv[0])
+		ATO5_DARK_APPLY(_argv[0])
 	}
 }
 
