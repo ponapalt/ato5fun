@@ -1,0 +1,82 @@
+// 置き時計ゅう（\1）のダーク用バルーン（ID 4〜7）だけの上書き。
+// 書いていない項目は descript.txt から引き継がれる（kero-override.txt の分もここに書き直してある）。
+// このファイルは devtools/balloon/text/dark-kero.txt から、
+// balloonk4s.txt / balloonk5s.txt / balloonk6s.txt / balloonk7s.txt として配置される。
+// 絵は夜のくるみ色の置き時計。文字はクリーム色のインク。
+
+//--- 本文（等幅のゴシック体、クリーム色のインク） ---
+font.name,BIZ UDゴシック,BIZ UDGothic,ＭＳ ゴシック,MS Gothic
+
+font.color.r,246
+font.color.g,232
+font.color.b,210
+font.shadowstyle,offset
+font.shadowcolor.r,22
+font.shadowcolor.g,14
+font.shadowcolor.b,10
+
+//--- リンク（アンカー）は明るい木の色 ---
+anchor.font.color.r,236
+anchor.font.color.g,170
+anchor.font.color.b,120
+anchor.pen.color.r,190
+anchor.pen.color.g,125
+anchor.pen.color.b,88
+anchor.font.shadowcolor.r,22
+anchor.font.shadowcolor.g,14
+anchor.font.shadowcolor.b,10
+
+anchor.notselect.font.color.r,236
+anchor.notselect.font.color.g,170
+anchor.notselect.font.color.b,120
+anchor.notselect.pen.color.r,110
+anchor.notselect.pen.color.g,76
+anchor.notselect.pen.color.b,56
+anchor.notselect.font.shadowcolor.r,22
+anchor.notselect.font.shadowcolor.g,14
+anchor.notselect.font.shadowcolor.b,10
+
+anchor.visited.font.color.r,190
+anchor.visited.font.color.g,160
+anchor.visited.font.color.b,130
+anchor.visited.pen.color.r,120
+anchor.visited.pen.color.g,96
+anchor.visited.pen.color.b,76
+anchor.visited.font.shadowcolor.r,22
+anchor.visited.font.shadowcolor.g,14
+anchor.visited.font.shadowcolor.b,10
+
+//--- 選択肢（カーソル） ---
+cursor.brush.color.r,92
+cursor.brush.color.g,64
+cursor.brush.color.b,48
+cursor.pen.color.r,204
+cursor.pen.color.g,152
+cursor.pen.color.b,112
+cursor.font.color.r,254
+cursor.font.color.g,246
+cursor.font.color.b,232
+cursor.font.shadowcolor.r,22
+cursor.font.shadowcolor.g,14
+cursor.font.shadowcolor.b,10
+
+cursor.notselect.font.color.r,222
+cursor.notselect.font.color.g,190
+cursor.notselect.font.color.b,150
+cursor.notselect.font.shadowcolor.r,22
+cursor.notselect.font.shadowcolor.g,14
+cursor.notselect.font.shadowcolor.b,10
+
+//--- カウンタと SSTP メッセージ ---
+number.font.color.r,196
+number.font.color.g,156
+number.font.color.b,124
+
+sstpmessage.font.color.r,196
+sstpmessage.font.color.g,156
+sstpmessage.font.color.b,124
+
+//--- 矢印・マーカーは、ふつうの置き時計と同じもの ---
+arrow.filename,arrowk
+sstpmarker.filename,sstpk
+onlinemarker.filename,onlinek

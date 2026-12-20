@@ -51,6 +51,7 @@ ATO5_NOW
 ATO5_INIT
 {
 	aitalkinterval = 0	// 辞書本体のランダムトークは使わず、OnSecondChange で自前に話す
+	ato5_bdark_on = (0, 0)	// [\0, \1] それぞれ、最後に出したスクリプトでダーク用の吹き出しにしたか (ATO5_BALLOON_APPLY。起動直後の吹き出しはふつうのもの)
 	ato5_nap_until = 0
 	ato5_nap_round = 0
 	ato5_nap_start = 0	// 二度寝を始めた時刻 (借金帳に寝た時間を付ける)
@@ -153,6 +154,16 @@ ATO5_REC_INIT
 	if GETTYPE(ato5_rec_carried) != 1 {
 		ato5_rec_carried = 0	// 借金帳に、それまでの引き延ばしを繰り越したか (ATO5_DB)
 	}
+	// 吹き出しのダークモード (OnNotifyBalloonInfo / OnDarkTheme。起動直後の NOTIFY が ATO5_BOOT より先に来るので、ここでは型だけ整える)
+	if GETTYPE(ato5_balloon_own) != 1 {
+		ato5_balloon_own = 0	// 1 なら、使っているバルーンが同梱の「あと5分ちゃん」
+	}
+	if GETTYPE(ato5_dark) != 1 {
+		ato5_dark = 0	// 1 なら、SSP がダークテーマ (アプリ設定)
+	}
+	if GETTYPE(ato5_theme) != 1 {
+		ato5_theme = 0	// 吹き出しと右クリックメニューの明暗の設定 (0 = 自動 [SSP に合わせる]、1 = 明るい、2 = 暗い。OnAto5Theme。起動をまたいで残す)
+	}
 	// Windows Update の履歴 (OnOSUpdateInfo。起動直後の NOTIFY が ATO5_BOOT より先に来ることがあるので、ここでは型だけ整える)
 	if GETTYPE(ato5_os_n) != 1 {
 		ato5_os_n = 0	// 履歴の件数
@@ -179,6 +190,67 @@ ATO5_SAFE
 	_t = REPLACE(_t, "\", "\\")
 	_t = REPLACE(_t, "%", "\%")
 	_t
+}
+
+// 今、吹き出しと右クリックメニューをダークにするか (1 = ダーク)。
+// 設定 ato5_theme (0 = 自動、1 = 明るい、2 = 暗い。OnAto5Theme) が自動のときだけ、
+// SSP のダークモード (ato5_dark。OnDarkTheme が入れる) に従う
+ATO5_DARK_NOW
+{
+	if ato5_theme == 2 {
+		1
+	}
+	elseif ato5_theme == 1 {
+		0
+	}
+	elseif ato5_dark == 1 {
+		1
+	}
+	else {
+		0
+	}
+}
+
+// 同梱バルーン「あと5分ちゃん」が使われていて、ダークにするとき (ATO5_DARK_NOW) だけ、吹き出しをダーク用にする
+// (\0 / \1 のどちらも \b[4]。縦長は \b[6] だが、今は使わない)。ふつうの吹き出しは \b[0]。
+// ato5_balloon_own は OnNotifyBalloonInfo (talk.dic) が入れる。
+// 台詞が自分で \b[ を書いているとき、バルーンが違うときは、何もしない。
+// SSP は \b を覚えているかもしれないので、話者ごと (\0 と \1) に、ダーク用にしたかを覚えておき (ato5_bdark_on)、
+// ダークからふつうに戻るときは、その話者に一度だけ \b[0] を出す。
+// スクリプトに \b[n,--fallback=0] を入れるのは、各話者の最初の 1 回だけ
+ATO5_BALLOON_APPLY
+{
+	_s = TOSTR(_argv[0])
+	if ato5_balloon_own == 1 && STRSTR(_s, "\b[", 0) < 0 {
+		_dark = ATO5_DARK_NOW()
+		for _sc = 0 ; _sc < 2 ; _sc++ {
+			_p = STRSTR(_s, "\" + TOSTR(_sc), 0)
+			if _p >= 0 {
+				_id = -1
+				if _dark == 1 {
+					_id = 4
+				}
+				elseif ato5_bdark_on[_sc] == 1 {
+					_id = 0
+				}
+				if _id >= 0 {
+					_s = SUBSTR(_s, 0, _p + 2) + "\b[" + TOSTR(_id) + ",--fallback=0]" + SUBSTR(_s, _p + 2, STRLEN(_s))
+					ato5_bdark_on[_sc] = _dark
+				}
+			}
+		}
+	}
+	_s
+}
+
+// 全イベントの返答のスクリプトに、バルーンの切り替えを足す (shiori3.dic が先に呼ぶ内部トランスレート)。
+// 返答がスクリプトでないイベント (On_ で始まるメニューの画像など、小文字始まりのリソース) には当てない
+OnTranslateInternal.ato5fun
+{
+	_e = TOSTR(SHIORI3FW.Eventid)
+	if SUBSTR(_e, 0, 2) == "On" && SUBSTR(_e, 0, 3) != "On_" {
+		ATO5_BALLOON_APPLY(_argv[0])
+	}
 }
 
 // 秒数を「X分」などの読みやすい形にする

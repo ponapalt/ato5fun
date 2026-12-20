@@ -5,8 +5,10 @@
     Writes into ghost/master/menu/:
       menu_background.png, menu_foreground.png, menu_sidebar.png                 (\0)
       menu_clock_background.png, menu_clock_foreground.png, menu_clock_sidebar.png (\1)
+      menu_dark_*.png (\0) and menu_clock_dark_*.png (\1): the same at night, for SSP's dark mode
     mouse.dic returns one set or the other (On_menu.*), depending on which character was
-    pressed last (OnMouseDown). The alignment (leftbottom / bottom) is in ghost/master/descript.txt.
+    pressed last (OnMouseDown) and whether SSP is in dark mode (ato5_dark).
+    The alignment (leftbottom / bottom) is in ghost/master/descript.txt.
 
     Beyond the image, SSP extends the right edge color of each row to the right and the top
     edge color of each column upward. So the right edge and the top rows are kept flat
@@ -45,7 +47,7 @@ $characters = @(
         Name = 'Ato 5 fun'
         Figure = 21
         FigH = 300
-        FigAlpha = 0.16
+        FigAlpha = 0.12
         Clock = $false
         Ground = (RGB 247 247 255)
         Select = (RGB 232 224 250)
@@ -61,12 +63,45 @@ $characters = @(
         Name = 'Okidokei-yu'
         Figure = 10
         FigH = 150
-        FigAlpha = 0.18
+        FigAlpha = 0.13
         Clock = $true
         Ground = (RGB 254 248 238)
         Select = (RGB 246 228 200)
         Mark = (RGB 190 125 88)
         Bar = (RGB 150 96 66)
+        Rule = (RGB 222 180 102)
+        Label = (RGB 254 244 228)
+        Accent = (RGB 222 180 102)
+        Ink = (RGB 92 56 38)
+    },
+    # dark (returned while SSP is in dark mode; same figures, a night palette)
+    @{
+        Prefix = 'menu_dark_'
+        Name = 'Ato 5 fun'
+        Figure = 21
+        FigH = 300
+        FigAlpha = 0.08
+        Clock = $false
+        Ground = (RGB 34 31 72)
+        Select = (RGB 62 54 112)
+        Mark = (RGB 236 145 186)
+        Bar = (RGB 26 22 58)
+        Rule = (RGB 164 134 210)
+        Label = (RGB 236 232 252)
+        Accent = (RGB 240 196 104)
+        Ink = (RGB 62 47 91)
+    },
+    @{
+        Prefix = 'menu_clock_dark_'
+        Name = 'Okidokei-yu'
+        Figure = 10
+        FigH = 150
+        FigAlpha = 0.08
+        Clock = $true
+        Ground = (RGB 44 32 26)
+        Select = (RGB 78 56 42)
+        Mark = (RGB 204 146 104)
+        Bar = (RGB 96 62 44)
         Rule = (RGB 222 180 102)
         Label = (RGB 254 244 228)
         Accent = (RGB 222 180 102)
@@ -102,6 +137,35 @@ function Get-Surface([int]$n) {
     & python (Join-Path $root 'devtools\flatten-surface.py') $n $tmp
     if ($LASTEXITCODE -ne 0) { throw 'flatten-surface.py failed (it needs Python 3 with Pillow)' }
     return $tmp
+}
+
+# Blur by shrinking to 1/$factor (premultiplied, so the transparent edge does not bleed) and stretching
+# it back up with bicubic, which keeps it soft. The text of the menu runs over the figure,
+# so it is kept soft and faint.
+function Get-Blurred($img, [int]$factor) {
+    $w = [Math]::Max(1, [int]($img.Width / $factor))
+    $h = [Math]::Max(1, [int]($img.Height / $factor))
+    $bmp = New-Object System.Drawing.Bitmap $w, $h, ([System.Drawing.Imaging.PixelFormat]::Format32bppPArgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.InterpolationMode = 'HighQualityBicubic'
+    $g.PixelOffsetMode = 'HighQuality'
+    $g.DrawImage($img, 0, 0, $w, $h)
+    $g.Dispose()
+    # back up to the original size, doubling at a time (one big stretch would show steps along the outline)
+    $cur = $bmp
+    while ($cur.Width -lt $img.Width -or $cur.Height -lt $img.Height) {
+        $nw = [Math]::Min($img.Width, $cur.Width * 2)
+        $nh = [Math]::Min($img.Height, $cur.Height * 2)
+        $next = New-Object System.Drawing.Bitmap $nw, $nh, ([System.Drawing.Imaging.PixelFormat]::Format32bppPArgb)
+        $g = [System.Drawing.Graphics]::FromImage($next)
+        $g.InterpolationMode = 'HighQualityBicubic'
+        $g.PixelOffsetMode = 'HighQuality'
+        $g.DrawImage($cur, 0, 0, $nw, $nh)
+        $g.Dispose()
+        $cur.Dispose()
+        $cur = $next
+    }
+    return $cur
 }
 
 function Draw-Faint($g, $img, $dx, $dy, $dw, $dh, $alpha) {
@@ -250,9 +314,12 @@ function New-Sidebar($ch) {
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
 $png = [System.Drawing.Imaging.ImageFormat]::Png
+$figBlur = 6   # the figure behind the rows is shrunk to 1/6 and stretched back (a soft blur)
 
 foreach ($ch in $characters) {
-    $fig = Open-Image (Get-Surface $ch.Figure)
+    $full = Open-Image (Get-Surface $ch.Figure)
+    $fig = Get-Blurred $full $figBlur
+    $full.Dispose()
 
     $bmp = New-Ground $ch $fig $ch.Ground $false
     $bmp.Save((Join-Path $OutDir ($ch.Prefix + 'background.png')), $png)

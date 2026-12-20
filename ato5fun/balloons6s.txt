@@ -1,0 +1,75 @@
+// あと5分ちゃん（\0）のダーク用バルーン（ID 4〜7）だけの上書き。
+// 書いていない項目は descript.txt から引き継がれる。
+// このファイルは devtools/balloon/text/dark-sakura.txt から、
+// balloons4s.txt / balloons5s.txt / balloons6s.txt / balloons7s.txt として配置される。
+// 絵は夜のすみれ色の枕カバー。文字は淡い藤色のインク。
+
+//--- 本文 ---
+font.color.r,232
+font.color.g,228
+font.color.b,252
+font.shadowstyle,offset
+font.shadowcolor.r,18
+font.shadowcolor.g,14
+font.shadowcolor.b,44
+
+//--- リンク（アンカー）: ナイトキャップの桃色を明るくしたもの ---
+anchor.font.color.r,255
+anchor.font.color.g,170
+anchor.font.color.b,208
+anchor.pen.color.r,236
+anchor.pen.color.g,145
+anchor.pen.color.b,186
+anchor.font.shadowcolor.r,18
+anchor.font.shadowcolor.g,14
+anchor.font.shadowcolor.b,44
+
+anchor.notselect.font.color.r,255
+anchor.notselect.font.color.g,170
+anchor.notselect.font.color.b,208
+anchor.notselect.pen.color.r,150
+anchor.notselect.pen.color.g,86
+anchor.notselect.pen.color.b,130
+anchor.notselect.font.shadowcolor.r,18
+anchor.notselect.font.shadowcolor.g,14
+anchor.notselect.font.shadowcolor.b,44
+
+anchor.visited.font.color.r,190
+anchor.visited.font.color.g,160
+anchor.visited.font.color.b,225
+anchor.visited.pen.color.r,110
+anchor.visited.pen.color.g,92
+anchor.visited.pen.color.b,150
+anchor.visited.font.shadowcolor.r,18
+anchor.visited.font.shadowcolor.g,14
+anchor.visited.font.shadowcolor.b,44
+
+//--- 選択肢（カーソル） ---
+cursor.brush.color.r,74
+cursor.brush.color.g,64
+cursor.brush.color.b,128
+cursor.pen.color.r,164
+cursor.pen.color.g,134
+cursor.pen.color.b,210
+cursor.font.color.r,250
+cursor.font.color.g,246
+cursor.font.color.b,255
+cursor.font.shadowcolor.r,18
+cursor.font.shadowcolor.g,14
+cursor.font.shadowcolor.b,44
+
+cursor.notselect.font.color.r,190
+cursor.notselect.font.color.g,168
+cursor.notselect.font.color.b,235
+cursor.notselect.font.shadowcolor.r,18
+cursor.notselect.font.shadowcolor.g,14
+cursor.notselect.font.shadowcolor.b,44
+
+//--- カウンタと SSTP メッセージ（暗い地でも読める明るさに） ---
+number.font.color.r,170
+number.font.color.g,160
+number.font.color.b,205
+
+sstpmessage.font.color.r,170
+sstpmessage.font.color.g,160
+sstpmessage.font.color.b,205

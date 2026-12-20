@@ -7,9 +7,12 @@
     Geometry:
       canvas 400 x H, body x = 10..390 (380 wide), the tail goes 9px out on the left or right.
       tail center y = H - 115 (sakura) / H - 58 (kero).
-    Heights (text/ato5fun/descript.txt promises the line counts; font.height 12, 29 full width
-    glyphs per line, 14px per line):
-      s0/s1 206 (11 lines), s2/s3 461 (29 lines), k0/k1 121 (5 lines), k2/k3 206 (11 lines).
+    Heights (text/ato5fun/descript.txt promises the line counts; font.height 14, 25 full width
+    glyphs per line). Measured in SSP: s0 at 212 showed 11 lines and k0 at 132 showed 6 lines,
+    so a line is about 15px (font.height + 1) and nothing extra is kept at the bottom.
+    The text area is height - 38 (validrect top 14 + bottom 24); each height below is chosen
+    to sit in the middle of the range that gives exactly the promised count (n + 0.5 lines):
+      s0/s1 196 (10 lines), s2/s3 420 (25 lines), k0/k1 121 (5 lines), k2/k3 196 (10 lines).
     The talks were written for the SSP default balloon "ssp" (24 glyphs x 10 lines, 5 for kero),
     so these hold at least as much in both directions.
 
@@ -20,6 +23,11 @@
       kero (\1, Okidokei-yu): the mantel clock. Cream dial, wooden frame, minute ticks along the top,
         brass screws in the corners, a faint dial in the bottom right whose hands show 11:55
         ("five more minutes"). The tail is a plain wooden wedge.
+    Dark looks: the same two balloons at night, as ids 4/5 (normal) and 6/7 (tall) of both scopes
+      (balloons4-7, balloonk4-7). The ghost sends \b[4] / \b[6] while SSP is in dark mode and the
+      balloon is this one. Their text colors are in text/dark-sakura.txt and text/dark-kero.txt
+      (copied as balloon?4s.txt ... balloon?7s.txt). Arrows, markers, input boxes and the
+      thumbnail stay as they are.
     Input boxes use the pillowcase without the ornaments; their captions are part of the image.
 
     The text files (descript.txt, readme.txt, ...) are kept in text/ and copied as they are.
@@ -53,6 +61,7 @@ public class Look
     public bool Clock = false;     // false = pillowcase (sakura), true = mantel clock (kero)
     public bool Ornament = true;   // moon and stars / ticks and screws
     public bool Watermark = true;  // zzZ / faint dial
+    public int Sheen = 110;        // alpha of the white light along the top (small for the dark looks)
 }
 
 public static class Draw
@@ -166,8 +175,12 @@ public static class Draw
             g.SetClip(p);
             using (LinearGradientBrush br = new LinearGradientBrush(
                     new RectangleF(rc.X, rc.Y - 1, rc.Width, sh + 1),
-                    Color.FromArgb(110, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                    Color.FromArgb(t.Sheen, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+            {
+                // the last row of the band would wrap around to the first color (a faint line on dark looks)
+                br.WrapMode = WrapMode.TileFlipXY;
                 g.FillRectangle(br, rc.X, rc.Y, rc.Width, sh);
+            }
             g.Clip = keep;
         }
     }
@@ -449,6 +462,26 @@ $lookK.Frame = RGB 190 125 88
 $lookK.Inner = RGB 160 104 74
 $lookK.Accent = RGB 222 180 102
 $lookK.Ink = RGB 92 56 38
+# dark looks (balloon ids 4-7, used while SSP is in dark mode; same shapes, a night palette)
+# sakura at night: deep indigo sheet, lighter lavender seam, the same pink stitch and butter moon
+$lookSD = New-Object Look
+$lookSD.FillTop = RGB 46 42 90
+$lookSD.FillBottom = RGB 30 28 66
+$lookSD.Frame = RGB 164 134 210
+$lookSD.Inner = RGB 236 145 186
+$lookSD.Accent = RGB 240 196 104
+$lookSD.Ink = RGB 232 228 252
+$lookSD.Sheen = 26
+# kero at night: dark walnut dial, a warmer and lighter wooden frame, the same brass
+$lookKD = New-Object Look
+$lookKD.Clock = $true
+$lookKD.FillTop = RGB 60 44 36
+$lookKD.FillBottom = RGB 40 28 22
+$lookKD.Frame = RGB 168 112 78
+$lookKD.Inner = RGB 204 152 112
+$lookKD.Accent = RGB 222 180 102
+$lookKD.Ink = RGB 26 16 12
+$lookKD.Sheen = 22
 # input boxes: the pillowcase without moon, stars and zzZ
 $lookC = New-Object Look
 $lookC.FillTop = $lookS.FillTop
@@ -478,14 +511,23 @@ $OutDir = (Resolve-Path $OutDir).Path
 # --- the balloons ------------------------------------------------------------
 # name, height, look, tail offset from the bottom, tail direction (1 right, 2 left)
 $specs = @(
-    , @('balloons0', 206, $lookS, 115, 1)
-    , @('balloons1', 206, $lookS, 115, 2)
-    , @('balloons2', 461, $lookS, 115, 1)
-    , @('balloons3', 461, $lookS, 115, 2)
+    , @('balloons0', 196, $lookS, 115, 1)
+    , @('balloons1', 196, $lookS, 115, 2)
+    , @('balloons2', 420, $lookS, 115, 1)
+    , @('balloons3', 420, $lookS, 115, 2)
     , @('balloonk0', 121, $lookK, 58, 1)
     , @('balloonk1', 121, $lookK, 58, 2)
-    , @('balloonk2', 206, $lookK, 58, 1)
-    , @('balloonk3', 206, $lookK, 58, 2)
+    , @('balloonk2', 196, $lookK, 58, 1)
+    , @('balloonk3', 196, $lookK, 58, 2)
+    # dark: 4/5 = 0/1 and 6/7 = 2/3 (\b[4] and \b[6] while SSP is in dark mode; the odd ones face the other way)
+    , @('balloons4', 196, $lookSD, 115, 1)
+    , @('balloons5', 196, $lookSD, 115, 2)
+    , @('balloons6', 420, $lookSD, 115, 1)
+    , @('balloons7', 420, $lookSD, 115, 2)
+    , @('balloonk4', 121, $lookKD, 58, 1)
+    , @('balloonk5', 121, $lookKD, 58, 2)
+    , @('balloonk6', 196, $lookKD, 58, 1)
+    , @('balloonk7', 196, $lookKD, 58, 2)
 )
 foreach ($s in $specs) {
     $h = [int]$s[1]
@@ -548,6 +590,10 @@ foreach ($f in Get-ChildItem -LiteralPath $balloonText -Filter *.txt -File) {
 }
 foreach ($n in @('balloonk0s.txt', 'balloonk1s.txt', 'balloonk2s.txt', 'balloonk3s.txt')) {
     Copy-Text (Join-Path $TextDir 'kero-override.txt') (Join-Path $OutDir $n)
+}
+foreach ($n in 4..7) {
+    Copy-Text (Join-Path $TextDir 'dark-sakura.txt') (Join-Path $OutDir "balloons${n}s.txt")
+    Copy-Text (Join-Path $TextDir 'dark-kero.txt') (Join-Path $OutDir "balloonk${n}s.txt")
 }
 Copy-Text (Join-Path $TextDir 'textarea.txt') (Join-Path $OutDir 'balloonc5s.txt')
 

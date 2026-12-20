@@ -659,6 +659,35 @@ OnBatteryCritical
 // 着せ替え、更新、インストール
 //------------------------------------------------------------------------------
 
+// 吹き出しのダークモード。どちらも NOTIFY (起動の初期と、変わったとき) で届く状態を覚えるだけで、話さない。
+// 使うのは main.dic の ATO5_BALLOON_APPLY (OnTranslateInternal.ato5fun から)。
+// 起動直後は ATO5_BOOT より先に来ることがあるので、ATO5_INIT では消さない。
+OnNotifyBalloonInfo
+{
+	void ATO5_REC_INIT
+	if TOSTR(reference[0]) == "あと5分ちゃん" {
+		ato5_balloon_own = 1
+	}
+	else {
+		ato5_balloon_own = 0
+	}
+	ato5_bdark_on = (0, 0)	// バルーンが替わったので、どちらの話者もふつうの吹き出しから始まる
+	""
+}
+
+// Reference0 は SSP のアプリ設定 (1 がダーク)。Reference1 の OS 設定は見ない
+OnDarkTheme
+{
+	void ATO5_REC_INIT
+	if TOINT(reference[0]) == 1 {
+		ato5_dark = 1
+	}
+	else {
+		ato5_dark = 0
+	}
+	""
+}
+
 OnBalloonChange
 {
 	_s = ""

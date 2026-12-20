@@ -39,21 +39,35 @@ On_menu.frame.color.g { ATO5_MENU_COLOR("frame", 1) }
 On_menu.frame.color.b { ATO5_MENU_COLOR("frame", 2) }
 
 // _argv[0]: background / foreground / sidebar
+// ダークにするとき (ATO5_DARK_NOW。使っているバルーンには関係なく、メニューは SSP の画面) は、夜の装いの画像
 ATO5_MENU_FILE
 {
+	_p = "menu/menu_"
 	if ato5_menu_scope == 1 {
-		"menu/menu_clock_" + _argv[0] + ".png"
+		_p = _p + "clock_"
 	}
-	else {
-		"menu/menu_" + _argv[0] + ".png"
+	if ATO5_DARK_NOW() == 1 {
+		_p = _p + "dark_"
 	}
+	_p + _argv[0] + ".png"
 }
 
 // _argv[0]: 項目、_argv[1]: 0=赤 1=緑 2=青
 ATO5_MENU_COLOR
 {
 	_rgb = (0, 0, 0)
-	if ato5_menu_scope == 1 {
+	_dark = ATO5_DARK_NOW()
+	if ato5_menu_scope == 1 && _dark == 1 {
+		// 置き時計ゅう (ダーク): クリーム色のインク、選んだ項目は明るい木の色
+		case _argv[0] {
+			when "background" { _rgb = (246, 232, 210) }
+			when "foreground" { _rgb = (240, 176, 128) }
+			when "disable" { _rgb = (150, 126, 104) }
+			when "separator" { _rgb = (110, 80, 60) }
+			when "frame" { _rgb = (168, 112, 78) }
+		}
+	}
+	elseif ato5_menu_scope == 1 {
 		// 置き時計ゅう: 胡桃色のインク、選んだ項目は木の色
 		case _argv[0] {
 			when "background" { _rgb = (74, 44, 28) }
@@ -61,6 +75,16 @@ ATO5_MENU_COLOR
 			when "disable" { _rgb = (176, 150, 128) }
 			when "separator" { _rgb = (214, 180, 140) }
 			when "frame" { _rgb = (150, 96, 66) }
+		}
+	}
+	elseif _dark == 1 {
+		// あと5分ちゃん (ダーク): 淡い藤色のインク、選んだ項目は明るい桃色
+		case _argv[0] {
+			when "background" { _rgb = (232, 228, 252) }
+			when "foreground" { _rgb = (255, 176, 210) }
+			when "disable" { _rgb = (130, 122, 170) }
+			when "separator" { _rgb = (90, 80, 140) }
+			when "frame" { _rgb = (164, 134, 210) }
 		}
 	}
 	else {
@@ -131,7 +155,7 @@ OnMouseDoubleClick
 				_s = ATO5_CLOCK_POKE
 			}
 		}
-		_s = REPLACE(_s, "\e", _at + ATO5_NORMAL_CHOICE + "\e")
+		_s = REPLACE(_s, "\e", _at + ATO5_NORMAL_CHOICE + "　" + ATO5_THEME_CHOICE + "\e")
 	}
 	elseif ato5_nap_until > 0 {
 		// 起こそうとすると、さらに延びる (残りは最大 UNIT*4)
