@@ -110,6 +110,7 @@ code { font-family: var(--font-ledger); background: var(--paper-deep); padding: 
   padding: 6px 12px; cursor: pointer; box-shadow: var(--shadow);
 }
 .lights:hover { background: var(--paper-deep); }
+.lights:disabled { cursor: default; opacity: .85; }
 
 /* ---- paper: the pillowcase (lavender seam + a dashed pink stitch + stars in the corners) ---- */
 .paper {
@@ -263,6 +264,17 @@ section { padding: 64px 0 16px; scroll-margin-top: 16px; }
 .doc p { margin: 4px 0 8px; }
 .doc .joke { color: var(--pink-ink); font-size: 15px; padding-left: 1em; border-left: 2px dashed var(--stitch); margin-top: 6px; }
 .doc ul { margin: 4px 0 8px; padding-left: 1.4em; }
+
+/* ---- spoilers (folded) ---- */
+.spoil details > summary { cursor: pointer; }
+.spoil details.all > summary {
+  font-family: var(--font-title); font-size: 20px; letter-spacing: .08em; padding: 4px 0 12px;
+}
+.spoil details.g { border-top: 1px dashed var(--edge); padding: 2px 0 6px; margin-top: 4px; }
+.spoil details.g > summary { font-family: var(--font-title); font-size: 17px; letter-spacing: .06em; padding: 8px 0; }
+.spoil details.g[open] > summary { color: var(--pink-ink); }
+.spoil details.g ul { margin: 4px 0 8px; }
+.spoil details.g li { margin-bottom: 6px; }
 
 /* ---- install steps ---- */
 .steps { counter-reset: s; list-style: none; padding: 0; margin: 32px auto 0; max-width: 40em; }
@@ -476,7 +488,7 @@ footer { text-align: center; padding: 48px 16px 24px; font-size: 13px; color: va
         <h3>何でも5分後</h3>
         <p>話しかけても、頼みごとをしても、返事は「あと5分」後です。</p>
         <p>正時になると、置き時計ゅうが、ぴったりに時刻を知らせます。それでもお嬢は、あと5分したらお知らせすると言います。</p>
-        <p class="note">そのほか、いろいろな「あと5分」を記録しています。全部知りたい方は、<a href="https://github.com/ponapalt/ato5fun/blob/master/netabare.md">netabare.md</a>（ネタバレ）へ。知りたくない方は、読まないでください。</p>
+        <p class="note">そのほか、いろいろな「あと5分」を記録しています。全部知りたい方は、<a href="#netabare">ネタバレ</a>の節（折り畳んであります）へ。知りたくない方は、開かないでください。</p>
       </div>
       <div class="stage">
         <div class="talk clock"><div class="f"><img src="img/f10.png" alt=""></div>
@@ -488,6 +500,212 @@ footer { text-align: center; padding: 48px 16px 24px; font-size: 13px; color: va
         <div class="caption">正時になると（実際の台詞です）</div>
       </div>
     </div>
+  </section>
+
+  <!-- ============ spoilers (was netabare.md) ============ -->
+  <section id="netabare">
+    <h2>ネタバレ</h2>
+    <span class="latin">Spoilers</span>
+    <div class="divider"><i></i></div>
+    <p class="lead">ゴーストが<strong>なにをするか</strong>を、全部書いてあります。<br>知らずに出会いたい方は、開かないでください。<br><span class="note">（ゴーストの中には、もう入っていません。ここだけの話です。）</span></p>
+    <article class="paper doc spoil">
+      <i class="star tl"></i><i class="star tr"></i><i class="star bl"></i><i class="star br"></i>
+      <details id="netabare-all" class="all">
+        <summary>ネタバレを開く（あと5分、待たなくても開きます）</summary>
+        <p class="note">項目ごとに、折り畳んであります。止め方、ふつうモード、安全の手引き（？）は、このページの別の節にあります。</p>
+
+        <details class="g">
+          <summary>終了させてくれない</summary>
+          <ul>
+            <li>急かして終了操作を繰り返すと、そのたびに延びます。残りは最大で20分です。</li>
+            <li>終了を待つ間、1～2回、名残惜しそうに話しかけてきます。</li>
+            <li>置き時計ゅうをダブルクリックすると、終了までの残り時間を秒まで教えてくれます。つついても延びも縮みもしません。</li>
+            <li>SSPの終了（すべて終了を含む）、ゴースト終了のどちらも同じです。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>二度寝する</summary>
+          <ul>
+            <li>起動して少しすると二度寝します（約10分）。寝ている間は寝顔になり、鼻ちょうちんを出して「Zzz」と寝息を立てます。</li>
+            <li>ダブルクリックで起こそうとすると、さらに延びます（残りは最大で20分）。</li>
+            <li>寝ている間は、寝相が悪くて、今いるモニタの中を斜めに転がり続けます。DVD プレーヤーの待ち受けのように、画面の端で跳ね返ります。</li>
+            <li>寝ているのに、起こしに来たマウスカーソルをよけます。カーソルがお嬢の上を通ると、カーソルと反対の向きへ、少し速く転がり直します（1回の二度寝で10回まで、4秒以上あけて。それを過ぎれば、つかまえられます）。</li>
+            <li>ドラッグで止めても、30～60秒後には、その場所からまた転がり始めます。起きると、その場で止まります（お嬢も置き時計ゅうも、ふだんから画面のどこへでも自由に動かせます）。</li>
+            <li>壁に当たった回数は、置き時計ゅうが数えて、ときどき告げます。ちょうど角に当たることもあります。</li>
+            <li>転がっている途中で、置き時計ゅうの上を通ると、ごつんとぶつかって、いったん止まり、跳ね返ります。そのとき、お嬢の寝言と置き時計ゅうの一言があります。ほかのゴーストのウィンドウにぶつかったときの反応も含めて、1回の二度寝で、反応するのは12回までです。</li>
+            <li>この「ぶつかったかどうか」は、SSP の見切れ・重なりの通知で知ります。SSP の設定でその通知を止めていても、お嬢が転がっている間だけは、通知を受け取ります（SSP 2.9.45 以降。転がり終えれば、設定どおりに戻ります）。</li>
+            <li>起きていても、ときどき勝手に二度寝します。</li>
+            <li>寝ている間は、ぼんぼんやスリッパ、雨の朝、焼き菓子、月曜日などの夢を見て、ときどき寝言を言います。寝相が悪く、「ごろん」と寝返りの寝言も言います。</li>
+            <li>寝言に、置き時計ゅうが返事をすることがあります。置き時計ゅうは寝ません。寝言は記録していて、要約はいつも「アト5分」です（記録しないこともあります）。</li>
+            <li>一度目の5分が過ぎると、もう5分だけ寝直します（そのときの寝言や、置き時計ゅうの「起床予定ノ時刻デス」の告げ方は、いくつかあります）。</li>
+            <li>二度寝のたびに一度くらい、置き時計ゅうを画面の下の隅へ蹴り出します。置き時計ゅうは自分では戻れないので、ドラッグで元の場所に戻してあげてください。</li>
+            <li>起き抜けは寝ぼけていて、吹き出しの文字がゆっくりしか出ません。話の途中で、どんどん遅くなることもあります（吹き出しをダブルクリックすれば、話を打ち切れます）。</li>
+            <li>寝ている間は、置き時計ゅうがときどき「起床予定マデ、アト3分20秒デス」と、様子を説明します（就寝からの経過、今の時刻、通算の二度寝の回数なども、実際の値で告げます）。置き時計ゅうをダブルクリックしても同じです（こちらは起こしたことにならず、延びません）。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>布団から出てこない</summary>
+          <ul>
+            <li>ときどき（ふだんの起動の4回に1回くらい）、起動しても、お嬢が布団から出てきません。立っているのは、金の房とレースの付いた、すみれ色の巻き布団だけです。てっぺんから、ナイトキャップの先とアホ毛が出ています。</li>
+            <li>置き時計ゅうが、出てくる予定の時刻を告げます。5分たつと、お嬢が自分で出てきます。<strong>何もしなければ、必ず出てきます</strong>。</li>
+            <li>布団をダブルクリックしてはがそうとすると、出てくる予定が延びます（残りは最大で20分）。置き時計ゅうをダブルクリックすると、残り時間を教えてくれます（こちらは延びません）。</li>
+            <li>布団にこもっている間は、ときどき中から声がするだけで、おしゃべりも二度寝もしません。終了を頼むなど、ほかのことで話しかけると、布団から飛び出してきます。</li>
+            <li>布団にこもっていた時間も、借金帳に付けます。</li>
+            <li>出てきてから少しすると、二度寝します。</li>
+            <li>ふつうモードでは、布団にこもりません。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>令嬢の顔をしてみせる</summary>
+          <ul>
+            <li>ときどき（約20分に1回）、置き時計ゅうが「開演デス。令嬢ノ顔、持チ時間ハ4分55秒デス」と告げて、お嬢が背筋を伸ばして令嬢らしく挨拶します。</li>
+            <li>告げた持ち時間が過ぎると、置き時計ゅうが「終演デス」と実際に過ぎた時間を秒まで告げて、お嬢が崩れます。</li>
+            <li>持ち時間は、起動を重ねるほど短くなります（初回は5分、下限は1分）。</li>
+            <li>寝たとき、終了を待つとき、終了するときは、終演を言わずに取りやめます。</li>
+            <li>ふつうモードでも出ます（吹き出しが出るだけで、邪魔になるものではないため）。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>何でも5分後</summary>
+          <ul>
+            <li>話しかけると「5分後に伺います」と言って、5分後に聞き返してきます。</li>
+            <li>話を途中でやめて「続きはあと5分後に」ということもあります。</li>
+            <li>正時の知らせは、お嬢が5分遅れで言い直し、さらに5分後にもう一度言います（音は鳴りません。文字だけです）。</li>
+            <li>5分後にご用件を伺うとき、入力ボックスを開くことがあります。そこに書くと、さらに5分考えてから返事をします。返事の中身は、だいたい「あと5分」です（ほかの方法でコミュニケートボックスから話しかけても同じです）。</li>
+            <li>おしゃべりを頼まれると（<code>\a</code> タグなどで来る <code>OnAITalk</code>）、「あと5分したらお話しします」と言って、本当に5分後に話します。催促すると延びます（最大で20分）。</li>
+            <li>ファイルをドロップすると「あと5分したら目を通します」と言って、5分後に「まだ枕の下ですわ」と報告します。<strong>ファイルの中身は開きも読みもしません</strong>（名前を見るだけです）。そのかわり、SSP の画像ビューアーなども開きません。nar と zip は、ふつうにインストールされます。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>ゴーストを切り替えると</summary>
+          <ul>
+            <li>切り替えは引き止められない決まりなので、悔しがります。</li>
+            <li>切り替え先によって、捨て台詞が変わります。同じ作者の「悪役令嬢クローディア」、SSP 標準の Emily、終了待ちの最中の切り替え（「その手がありましたのね」）など。</li>
+            <li>行き先と時刻を覚えていて、戻ってくると「○○さんのところに1時間6分もいらっしゃいましたのね。5分で戻ってと申しましたのに」と言います。別のゴーストから戻ると、寄り道をとがめます。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>ほかのゴーストと一緒だと</summary>
+          <ul>
+            <li>ほかのゴーストが起動・終了・消滅すると、ひとこと言います。寝ていれば寝言です。</li>
+            <li>ほかのゴーストのおしゃべりに、ときどき口をはさみます（4回に1回くらい、3分以上あけて）。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>記録をつけています</summary>
+          <ul>
+            <li>終了を引き延ばした時間を測っていて、自分で終了するときに「今回の引き延ばし」と「通算」を発表します。最長記録を更新すると高笑いします。</li>
+            <li>起動10回ごとに、何回目のお目覚めかを言います。</li>
+            <li>終了してすぐ起動し直すと、「ついさっきお別れしたばかりですのに！」と驚きます。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>「あと5分」の借金帳</summary>
+          <ul>
+            <li>お嬢が「あと5分」と言って先延ばしにした時間（終了の引き延ばし、二度寝、布団にこもった時間、5分後の返事やお話など）は、ユーザー様からの<strong>借入</strong>として、置き時計ゅうが帳簿に付けています。</li>
+            <li>置き時計ゅうはときどき、「元本 3時間12分05秒、利息 18分40秒」と残高を秒まで読み上げます。利率はトイチ（10日で1割）の複利です。お嬢が自分で終了するときにも、残高を告げます。</li>
+            <li>返済の仕組みはありません。返済実績は、いつも0秒です（話の中だけの借金なので、何も起きません）。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>あなたの遅刻も付けています</summary>
+          <ul>
+            <li>お嬢は「5分で戻ってくださいませ」と、いつも（心の中で）申し上げています。画面のロック、スリープ、最小化、ほかのゴーストへの切り替えから、5分を超えて戻ってこなかったら、超えた分を<strong>あなたの借り</strong>として、お嬢が自分の帳簿に付けます（1回に付けるのは1時間まで。お嬢いわく「慈悲」です）。</li>
+            <li>お嬢はときどき、帳簿の相殺を持ちかけます。あなたの借りにはトゴ（10日で5割）の利息を付け、自分の借りは「淑女の1分は、ふつうの1秒」と60で割るので、だいたい「差し引き、あなたの借り越し」になります。</li>
+            <li>置き時計ゅうが、正しい計算（どちらもトイチ）で訂正します。こちらも話の中だけの借金なので、何も起きません。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>いつものお帰りの時刻を覚えています</summary>
+          <ul>
+            <li>終了を頼まれた時刻を、平日と休日に分けて覚えています（1日の区切りは朝4時）。</li>
+            <li>過去6週間に、同じくらいの時刻（前後20分）の終了が3回以上あると、その日はいつもの時刻の<strong>5分前</strong>から眠そうになり、「そろそろ、いつものお帰りの時間ですわね」と先回りします。置き時計ゅうが、根拠の回数まで添えます。</li>
+            <li>予告どおりの時刻に終了しようとすると、置き時計ゅうが「予告ドオリノ、オ帰リデス」と言います。</li>
+            <li>予告するだけです。終了の引き延ばし方は、いつもと変わりません。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>パソコンの様子にも</summary>
+          <table>
+            <thead><tr><th>できごと</th><th>反応</th></tr></thead>
+            <tbody>
+              <tr><td>最小化して戻す</td><td>隠れて寝ていたのに、と文句を言います。5分を超えていたら、あなたの遅刻として付けます</td></tr>
+              <tr><td>画面のロックから戻る</td><td>留守にしていた時間を数えます。5分を超えていたら、あなたの遅刻として付けます</td></tr>
+              <tr><td>スリープから戻る</td><td>お嬢のスリープは数えていません。終了待ちの残り時間も、二度寝の残り時間も、その分だけ後ろにずれます。なのに、あなたのスリープは数えて、5分を超えた分を遅刻として付けます</td></tr>
+              <tr><td>スクリーンセーバーが終わる</td><td>わたくしも寝ておりました、と言います</td></tr>
+              <tr><td>バッテリーが減る / 残りわずか</td><td>充電を勧めます。残りわずかのときだけは、「あと5分後ではいけません」と言います</td></tr>
+              <tr><td>ホイールで揺らす</td><td>ゆりかごのように眠くなり、揺らし続けると二度寝します（寝ていれば少し延びます）</td></tr>
+              <tr><td>本体にキーを打つ</td><td>ときどき、キーの音が子守唄だと言います</td></tr>
+              <tr><td>吹き出しを変える・インストール・ネットワーク更新</td><td>ひとこと言います（どれも止めません）</td></tr>
+              <tr><td>Windows Update</td><td>更新が済むと、「再起動は、もちろん『あとで』ですわよね？」と同志扱いします。ときどき、更新の件数やうまくいかなかった回数、前回の日付の話もします</td></tr>
+              <tr><td>タスクトレイのアイコン</td><td>ふだんはお嬢の顔です。二度寝の間と最小化している間は寝顔になり、「z → zZ → zZz」とゆっくり動きます。アイコンにマウスを乗せると、終了予定や起床予定の時刻が秒まで出ます</td></tr>
+              <tr><td>タスクトレイからの通知</td><td>1回の起動につき2回まで、何も知らせない通知を出します（「あと5分ですわ。何が、とは申しませんわ。」など）。最小化している間は出しません。通知を押すと、特にご用はないと言われます。Windows 10 以降では Windows の通知として出ます</td></tr>
+              <tr><td>日付と時間帯</td><td>元日、月曜の朝、早朝、深夜の起動であいさつが変わります</td></tr>
+              <tr><td>アンインストール（消滅）</td><td>「あと5分、考え直してくださいませ」と言いますが、止めはしません</td></tr>
+            </tbody>
+          </table>
+        </details>
+
+        <details class="g" id="netabare-dark">
+          <summary>SSP が夜になると（ダークモード）</summary>
+          <ul>
+            <li>SSP がダークモードになると、お嬢と置き時計ゅうの立ち絵が、着せ替えで約3割暗くなります。お嬢に断りはありません。合鍵は、SSP が持っています。</li>
+            <li>使っているバルーンが同梱の「あと5分ちゃん」のときは、吹き出しも夜の装いに着替えます。ほかのバルーンには、バルーンの切り替えは出しません。立ち絵だけが暗くなります。</li>
+            <li>右クリックメニューも、夜空と暗い木目になります。こちらは、使っているバルーンに関係なく、SSP の画面のとおりです。</li>
+            <li>SSP のテーマが実行中に替わると、次のおしゃべりを待たずに、すぐ立ち絵を替えます。そのときは、何も言いません（空のスクリプトです）。寝ている間と終了待ちの間は、替えません。</li>
+            <li>手動でも切り替えられます。置き時計ゅうをダブルクリックしたときの吹き出しの、ふつうモードと同じ行に「明暗:自動」と出ます。押すたびに、自動 → 明るい → 暗い と替わり、置き時計ゅうが、決めたことを告げます。右クリックメニューは、次に開いたときから変わります。設定は、終了しても覚えています。</li>
+            <li>入力ボックス、矢印、マーカー、サムネイルは、ダーク用を作っていません。夜でも、そのままです。</li>
+          </ul>
+        </details>
+
+        <details class="g">
+          <summary>さわると</summary>
+          <table>
+            <thead><tr><th>場所</th><th>反応</th></tr></thead>
+            <tbody>
+              <tr><td>頭（ナイトキャップと髪）</td><td>なで続けると、気持ちよくなって寝てしまいます。つつくと、帽子や巻き髪を気にします</td></tr>
+              <tr><td>顔</td><td>つつくと怒ったり、寝起きの顔を気にしたりします</td></tr>
+              <tr><td>胴体</td><td>つつくとくすぐったがったり、抱えている目覚まし時計の話をしたりします</td></tr>
+              <tr><td>枕、スリッパ</td><td>つつくと、それぞれにひとこと言います</td></tr>
+              <tr><td>置き時計ゅう</td><td>時刻を正確に答えます。ツッコまれることもあります。頭の丸い飾りは、ボタンではありません（押した回数が節目になると、置き時計ゅうが数えて告げます。何も起きません）</td></tr>
+            </tbody>
+          </table>
+          <p>寝ている間につつくと、つついた場所（頭、顔、胴体、枕、スリッパ）にちなんだ寝言を言います。1回の二度寝で何度もつつくと、寝たまま回数を数えています。布団にこもっている間は、てっぺん、枕、リボン、裾と、布団のどこをつついたかで、中からの返事が変わります。置き時計ゅうも、寝ている間は、文字盤や頭の飾りをつつかれたときの言い分があります。</p>
+          <p>カーソルを乗せると、ひとこと注意書きが出ます。</p>
+          <p>おしゃべりの頻度は約3～5分に1回です。起動のたびにカウントは最初からになります。</p>
+        </details>
+
+        <details class="g">
+          <summary>ふつうモードで止まるもの</summary>
+          <p>ふつうモードの入り方は、上の「ふつうに使いたいとき」にあります。ふつうモードにすると、次のものが止まります。</p>
+          <table>
+            <thead><tr><th>止まるもの</th><th>ふつうモードでは</th></tr></thead>
+            <tbody>
+              <tr><td>終了の引き延ばし</td><td>ひとこと言って、すぐ終了します</td></tr>
+              <tr><td>二度寝（起動直後、ときどき、ダブルクリック、なでる、ホイール）</td><td>寝ません。モニタの中を転がることも、カーソルから逃げることもありません。切り替えたときに寝ていれば起きます</td></tr>
+              <tr><td>布団から出てこない起動</td><td>布団にこもりません。切り替えたときにこもっていれば、出てきます</td></tr>
+              <tr><td>5分後にご用件を伺うときの入力ボックス</td><td>開きません（聞き返すだけです）</td></tr>
+              <tr><td>おしゃべりを頼まれたとき（<code>OnAITalk</code>）</td><td>5分待たせず、すぐ話します</td></tr>
+              <tr><td>ファイルのドロップ</td><td>何も言わず、SSP にそのまま任せます（画像ビューアーなどが開きます）</td></tr>
+              <tr><td>タスクトレイからの通知</td><td>出しません</td></tr>
+              <tr><td>寝ぼけた文字送り</td><td>遅くなりません</td></tr>
+            </tbody>
+          </table>
+          <p>「あと5分」の口癖、5分遅れの時報（文字だけ）、話しかけへの5分後の返事、借金帳、あなたの遅刻の帳簿、いつものお帰りの予告などは、ふつうモードでもそのままです。どれも、操作のじゃまにはなりません。ダークモードへの対応も、そのままです（暗くするかどうかは、上の「明暗」で決められます）。</p>
+        </details>
+      </details>
+    </article>
   </section>
 
   <!-- ============ normal mode ============ -->
@@ -505,7 +723,7 @@ footer { text-align: center; padding: 48px 16px 24px; font-size: 13px; color: va
           <li>最初に終了を頼んだときの吹き出しにも、「ふつうモードにして、今すぐ終了する」が出ます。選ぶと、その場で終了し、次からはふつうモードです。</li>
           <li>嫌ゴに戻すときは、もう一度置き時計ゅうをダブルクリックして、「嫌ゴモードに戻す」を選びます。</li>
           <li>設定は、終了しても覚えています。はじめは嫌ゴモードです。</li>
-          <li>何が止まるかは、<a href="https://github.com/ponapalt/ato5fun/blob/master/netabare.md">netabare.md</a>（ネタバレ）に書いてあります。</li>
+          <li>何が止まるかは、<a href="#netabare">ネタバレ</a>の節（「ふつうモードで止まるもの」）に書いてあります。</li>
         </ul>
       </div>
       <div class="stage">
@@ -567,7 +785,8 @@ footer { text-align: center; padding: 48px 16px 24px; font-size: 13px; color: va
 
       <h3>第3条　光と、ゆっくりさについて</h3>
       <p>点滅などの激しい画面演出は、一切しません。シェルのアニメーション（まばたき、口の動き、寝息の「Zzz」）も、トレイのアイコンの寝息も、ゆっくりしたものだけです（1コマ0.9秒）。</p>
-      <p class="joke">寝ているお嬢に、光を当てないでください。</p>
+      <p>ダークモードにも対応しています。SSP が夜になると、お嬢と置き時計ゅうの立ち絵が約3割暗くなりますが、暗くなるだけで、点滅はしません。</p>
+      <p class="joke">寝ているお嬢に、光を当てないでください。寝室の電気は、ゆっくり消してください。</p>
 
       <h3>第4条　音について（注意）</h3>
       <p>音声は再生しません。ただし、タスクトレイからの通知は、Windows の設定によっては通知音が鳴ります。鳴らしているのは Windows で、ゴースト自身は音を鳴らしません。</p>
@@ -626,6 +845,7 @@ footer { text-align: center; padding: 48px 16px 24px; font-size: 13px; color: va
       <li>専用バルーン「あと5分ちゃん」を同梱しています。お嬢は枕カバー（しっぽの代わりに夢の泡）、置き時計ゅうは木の置き時計の文字盤です。通信中の表示は寝息（z → zz → zzZ）で、ゆっくり切り替わります。このページの吹き出しは、そのバルーンを真似て描いたものです。</li>
       <li>右クリックメニューも専用です。お嬢を右クリックすると夜空のメニュー、置き時計ゅうを右クリックすると木目のメニューになります。</li>
       <li>文字は、お嬢が「UD デジタル 教科書体」、置き時計ゅうが「BIZ UDゴシック」です（どちらも Windows 10 以降に標準で入っています）。</li>
+      <li>ダークモードにも対応しています。SSP が夜の装いになると、お嬢と置き時計ゅうの立ち絵が着せ替えで約3割暗くなり、同梱のバルーンと右クリックメニューも夜の装いになります。日焼けではありません。寝室の電気を、SSP が消しただけです。暗くなっても、お嬢が早く寝てくれるわけではありません。夜でも、あと5分です。</li>
       <li>システム辞書は yaya-dic（<code>ghost/master/dic/system</code>）を同梱しています。</li>
     </ul>
   </section>
@@ -702,6 +922,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
 <footer>
   辞書・シェル画像を含め、すべて <a href="https://github.com/ponapalt/ato5fun/blob/master/LICENSE">Unlicense</a>（パブリックドメイン。YAYA 等の同梱物を除く）。<br>
   伺か ghost ／ SHIORI: YAYA ／ <a href="https://github.com/ponapalt/ato5fun">github.com/ponapalt/ato5fun</a><br>
+  作者サイト: <a href="https://ponadocs.shillest.net/claudia/">https://ponadocs.shillest.net/claudia/</a><br>
   このページの校正は、あと5分後に行います。
 </footer>
 
@@ -717,7 +938,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
 
 <div class="toast" id="toast" hidden role="status">
   <div class="talk clock" style="margin: 0;"><div class="f"><img src="img/f11.png" alt=""></div>
-    <div class="bubble k"><button type="button" id="toast-x" aria-label="閉じる">×</button><p>ピ。このページニ、5分ヲ超エテ滞在サレテイマス。<br>オ嬢ガ、アト5分、居テクダサイト言ウトリマス。</p></div></div>
+    <div class="bubble k"><button type="button" id="toast-x" aria-label="閉じる">×</button><p>ピ。このページニ、5分ヲ超エテ滞在サレテイマス。<br>オ嬢ガ、アト5分、居テクダサイト言ウトリマス。</p><p>就寝時刻デス。電気ヲ消シマシタ。</p></div></div>
 </div>
 
 <script>
@@ -731,9 +952,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
   var lights = $('lights');
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function isDark() { var t = root.getAttribute('data-theme'); return t ? t === 'dark' : !!(mq && mq.matches); }
-  function paintSwitch() { var d = isDark(); lights.textContent = d ? '電気をつける' : '電気を消す'; lights.setAttribute('aria-pressed', d ? 'true' : 'false'); }
+  var forced = false; // after five minutes on the page the lights go out and stay out (not saved; a reload starts over)
+  function paintSwitch() {
+    var d = isDark();
+    lights.textContent = forced ? '消灯しました' : (d ? '電気をつける' : '電気を消す');
+    lights.setAttribute('aria-pressed', d ? 'true' : 'false');
+    lights.disabled = forced;
+  }
   try { var saved = localStorage.getItem('ato5fun-theme'); if (saved) root.setAttribute('data-theme', saved); } catch (e) {}
   lights.addEventListener('click', function () {
+    if (forced) return;
     var next = isDark() ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
     try { localStorage.setItem('ato5fun-theme', next); } catch (e) {}
@@ -754,8 +982,25 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
 
   // the clock speaks once, after five minutes on the page
   var toast = $('toast');
-  setTimeout(function () { toast.hidden = false; }, 300000);
+  // ...and then switches the lights off, mercilessly (no localStorage: reloading the page gives the light back)
+  setTimeout(function () {
+    forced = true;
+    root.setAttribute('data-theme', 'dark');
+    paintSwitch();
+    toast.hidden = false;
+  }, 300000);
   $('toast-x').addEventListener('click', function () { toast.hidden = true; });
+
+  // links to #netabare (or into it) open the folded spoilers
+  function openSpoilers() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    var el = id && document.getElementById(id);
+    if (!el) return;
+    if (id === 'netabare') { var all = $('netabare-all'); if (all) all.open = true; return; }
+    for (var n = el; n; n = n.parentElement) if (n.tagName === 'DETAILS') n.open = true;
+  }
+  window.addEventListener('hashchange', openSpoilers);
+  openSpoilers();
 
   // "close this page": it takes five more minutes, like the ghost (the tab's x always works)
   var panel = $('close-panel'), left = $('close-left'), timer = null, until = 0, first = 0;
