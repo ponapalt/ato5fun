@@ -115,6 +115,7 @@ ATO5_INIT
 	ato5_wheel_n = 0
 	ato5_wheel_t = 0
 	ato5_drag_t = 0
+	ato5_knob_swap = 0	// 頭の飾りを押されて、別の飾りに替えた時刻 (0 = 替えていない。ATO5_POPUP_SWAP が入れ、ATO5_POPUP_REACT が消す)
 	ato5_knob_n = 0	// 置き時計ゅうの頭の飾り (Knob) をダブルクリックされた回数 (ATO5_CLOCK_KNOB が読み上げる)
 	ato5_nap_pokes = 0	// この二度寝の間に、お嬢をダブルクリックされた回数 (ATO5_POKE_NAP_MANY。ATO5_NAP_BEGIN で 0 に戻す)
 	ato5_habit_time = 0	// いつものお帰りの5分前 (実時間の予定。ATO5_SHIFT ではずらさない)

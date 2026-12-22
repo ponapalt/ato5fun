@@ -584,6 +584,11 @@ ATO5_POP
 ATO5_POPUP_REACT
 {
 	_s = ""
+	_knob = 0
+	if ato5_knob_swap > 0 && ATO5_NOW() - ato5_knob_swap <= 3 {
+		_knob = 1
+	}
+	ato5_knob_swap = 0
 	if ato5_nap_until > 0 || ato5_futon_until > 0 {
 		_s = ATO5_POPUP_QUIET
 	}
@@ -592,6 +597,10 @@ ATO5_POPUP_REACT
 	}
 	elseif _argv[1] >= 5 {
 		_s = ATO5_POPUP_MANY(_argv[1])
+	}
+	elseif _knob && RAND(2) == 0 {
+		// 頭を押されて、勝手に替わった (残りの半分は、飾りごとの反応)
+		_s = ATO5_POPUP_KNOB
 	}
 	else {
 		case _argv[0] {
@@ -657,6 +666,28 @@ ATO5_POPUP_SIGN : nonoverlap
 	"\0\s[22]わたくしの台詞を、先に言われましたわ！\w9\1\s[10]%(ATO5_POP)ピ。代読デス。\w9\n言ワレル前ニ、出シテオキマス。\w9\0\n\n\s[24]便利ですわね！\w9\n\s[21]では、わたくしは、これで……zzz\e"
 	"\1\s[11]%(ATO5_POP)……何ヤ、コレ。\w9\0\s[24]わたくしの札ですわ！\w9\n\s[8]何か聞かれたら、そちらをご覧いただきますの。\w9\1\n\n\s[11]受付チャウデ、私ハ。\e"
 	"\0\s[5]よい札ですわ。\w9\n\s[0]いつ見ても、あと5分ですのね。\w9\1\s[10]%(ATO5_POP)ピ。減リマセン。\w9\n\s[11]……誰カサント、一緒ヤ。\e"
+}
+
+// 頭の飾りを押されて、別の飾りに替わる (mouse.dic の OnMouseDoubleClick から)。今と違う飾りを選ぶ。台詞は OnDressupChanged が話す
+ATO5_POPUP_SWAP
+{
+	_c = IARRAY
+	foreach SPLIT("丸い飾り,鳩,国旗,トースト,ボクシンググローブ,あと5分の札", ","); _name {
+		if _name != ato5_popup {
+			_c ,= _name
+		}
+	}
+	ato5_knob_swap = ATO5_NOW()
+	"\1\![bind,頭の飾り,%(_c[RAND(ARRAYSIZE(_c))]),1]\e"
+}
+
+// 押されて勝手に替わったときの反応 (どの飾りに替わっても使う)
+ATO5_POPUP_KNOB : nonoverlap
+{
+	"\1\s[11]%(ATO5_POP)ピ。……今、押シマシタネ。\w9\n\s[10]飾リガ、入レ替ワリマシタ。\w9\0\s[24]やっぱり、ボタンでしたのね！\w9\1\n\n\s[11]ボタンチャウ。……タブン。\e"
+	"\1\s[10]%(ATO5_POP)ピ。飾リガ、替ワリマシタ。\w9\n原因ハ、調査中デス。\w9\0\s[8]わたくしが押しても、替わりませんのに。\w9\1\n\n\s[11]寝ボケテ、見テヘンダケヤ。\e"
+	"\0\s[2]いま、何か出ましたわよ！？\w9\1\s[11]%(ATO5_POP)ピ。……私モ、驚イテイマス。\w9\n\s[10]設計図ニハ、アリマセン。\e"
+	"\1\s[11]%(ATO5_POP)ピ。……勝手ニ、替エントイテ。\w9\0\s[20]あと5分したら、戻りますわよ。\w9\1\n\n\s[10]戻リマセン。\e"
 }
 
 // 5 回続けて付け替えられた
