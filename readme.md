@@ -23,7 +23,7 @@
 ## 権利・ライセンス
 
 - このゴーストのために作ったもの（辞書、シェルの画像と設定、同梱のバルーン、メニューとサムネイルの画像、この readme など）は、**The Unlicense**（パブリックドメイン）です。全文は `LICENSE` にあります。
-- シェルの画像は、AI（Claude）が書いたスクリプトで描いたものです（画像生成AIの gpt-image でこのゴースト用に作った、以前の画像を下敷きにしています）。このゴーストは、AI（Claude）が「Claudia」として作りました。
+- シェルの画像は、AI（Claude）が書いたスクリプトで描いたものです（画像生成AIの gpt-image でこのゴースト用に作った下絵を元にしています）。このゴーストは、AI（Claude）が「Claudia」として作りました。
 - 同梱している `ghost/master/yaya.dll`（YAYA SHIORI。https://github.com/YAYA-shiori/yaya-shiori ）は BSD 3-Clause License、`ghost/master/dic/system/`（yaya-dic。https://github.com/YAYA-shiori/yaya-dic ）は The Unlicense です。
 
 ### YAYA SHIORI のライセンス
