@@ -44,7 +44,7 @@ Python 3 と `playwright`、`Pillow`、`numpy`、Chrome が要ります（`colli
 - **服の下の体は描いていません。** 上着とズボンは、外さずに、別の服に差し替えて使います。
 - **色違い**: `draw(palette=dict(cloth='#FBD9E4', cloth_shade='#F0B3CB'))` のように、`COLORS` の名前で色を替えます。
 - **ほかの絵も同じ使い方です**: `dress.draw(hide=['tiara'])`、`futon.draw(palette=dict(quilt='#2F5A8B'))`、`clock.draw(swap={'eyes': clock.eyes_wide})`。正装の手は手袋（`gloves`）と一緒に描いてあり、素手はありません。
-- **描画の揺らぎ**: Chrome の描画は、同じ SVG でもごくまれに数画素だけ変わります。直していない絵まで変わらないよう、`build_shell.py` には直した絵の番号を付けます。
+- **描画の揺らぎ**: GPU で描くと、同じ SVG でも Chrome を起動するたびに画素が変わることがあるので、`pen.py` の `render` は `--disable-gpu` を付けて CPU で描きます。それでも Chrome の版や PC が変われば変わりうるので、直していない絵まで変わらないよう、`build_shell.py` には直した絵の番号を付けます。
 - **布団の場所**: 辞書の `ATO5_FUTON_PART`（`dic/ato5/boot.dic`）が、帽子、枕、リボン、裾を座標で分けています。位置を動かしたら、そちらも見直します。
 - **パジャマを足す**: `outfits.py` の `OUTFITS` に番号（37 以降）を足し、`surfaces.txt`（`surface1037` と `animation37`）、`descript.txt`（`bindgroup37` と `menuitem`）、`surfacetable.txt`、`GHOST.md` にも足します。柄（`weave`）は、布の面（`fabric`）ごとに、影としわの下へ敷かれます。素の絵の上に重ねるので、素の絵より小さい輪郭にはできません。上着やズボンの絵（`ato5.py`）を直したら、パジャマも全部書き出し直します。
 - **帽子の下の髪**: `crown-top` は、ナイトキャップを外したときだけ見える髪です。帽子の輪郭からはみ出さないように描きます。

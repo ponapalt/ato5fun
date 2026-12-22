@@ -249,7 +249,8 @@ def render(jobs, scale=1, size=(W, H)):
     """[(SVG の文字列, 書き出す PNG)] を、Chrome で描く。背景は透明。size は画布の大きさ。"""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        b = p.chromium.launch(channel='chrome')
+        # GPU で描くと、同じ SVG でも Chrome を起動するたびに画素が変わることがある
+        b = p.chromium.launch(channel='chrome', args=['--disable-gpu'])
         g = b.new_page(viewport=dict(width=size[0], height=size[1]), device_scale_factor=scale)
         for s, png in jobs:
             g.set_content('<style>*{margin:0}svg{display:block}</style>' + s)
