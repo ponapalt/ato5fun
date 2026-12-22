@@ -237,18 +237,19 @@ def ellipse(cx, cy, rx, ry, deg=0):
     return r
 
 
-def svg():
+def svg(size=(W, H)):
+    w, h = size
     return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
-            f'width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
+            f'width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
             f'<defs>{"".join(defs)}</defs>\n' + '\n'.join(out) + '\n</svg>\n')
 
 
-def render(jobs, scale=1):
-    """[(SVG の文字列, 書き出す PNG)] を、Chrome で描く。背景は透明。"""
+def render(jobs, scale=1, size=(W, H)):
+    """[(SVG の文字列, 書き出す PNG)] を、Chrome で描く。背景は透明。size は画布の大きさ。"""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome')
-        g = b.new_page(viewport=dict(width=W, height=H), device_scale_factor=scale)
+        g = b.new_page(viewport=dict(width=size[0], height=size[1]), device_scale_factor=scale)
         for s, png in jobs:
             g.set_content('<style>*{margin:0}svg{display:block}</style>' + s)
             g.screenshot(path=png, omit_background=True)

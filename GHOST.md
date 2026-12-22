@@ -35,7 +35,7 @@
 - 同梱物は別: `ghost/master/yaya.dll` は BSD-3-Clause（整備班。バイナリを配る以上、著作権表示とライセンス全文を `readme.md` に載せ続ける（紹介サイトにも載せているが、サイトは nar に入らないので、readme が本体）。yaya.dll を更新したらそこも確かめる）、`ghost/master/dic/system/` は yaya-dic の The Unlicense。
 - 辞書: The Unlicense
 - 同梱バルーン、右クリックメニューの画像（`ghost/master/menu/`）、サムネイル（ルートの `thumbnail.png`）: The Unlicense。`devtools/balloon/`、`devtools/menu/`、`devtools/thumbnail/` のスクリプトで描いたもの（キャラクターの絵はシェルの画像）
-- シェル: The Unlicense。お嬢の立ち絵と表情（surface0-9, 20-25、101、102）は、Claude が書いた Python（`devtools/svg/`）が座標から描く SVG（形と色は、gpt-image で作った以前の立ち絵から読み取った）。正装（30）、布団（40）、Zzz（201-203）、置き時計ゅう（10, 11）は、画像生成 AI（gpt-image）でこのゴースト用に新規に生成し、`ukagaka-developer` の `image.ps1` で加工したもの。
+- シェル: The Unlicense。キャラクターの絵は、立ち絵と表情（surface0-9, 20-25、101、102）、正装（30）、布団（40）、Zzz（201-203）、置き時計ゅう（10, 11）のどれも、Claude が書いた Python（`devtools/svg/`）が座標から描く SVG（形と色は、画像生成 AI の gpt-image でこのゴースト用に作った以前の画像から読み取った）。
 
 ## 辞書の構成
 
@@ -74,7 +74,7 @@
 - 布団から出てこない起動（`ATO5_FUTON_*`）: `OnBoot` のふだんのあいさつの番の約 1/4（ふつうモードと、起動 10 回ごとの回は除く）で、お嬢が布団（surface40）にこもったまま起動する。`ato5_futon_until`（5分後）に `OnSecondChange`（`ATO5_FUTON_TICK`）が出てくる台詞（`ATO5_FUTON_OUT`）を出す。布団のダブルクリックで `ATO5_UNIT` ずつ延び、残りは `ATO5_UNIT*4` まで。当たり判定は `Futon` 1 つのままにして、台詞は `ATO5_FUTON_PART` がローカル座標で分けた場所（cap / pillow / ribbon / hem / quilt）で選ぶ（布団の絵を描き直したら、座標も見直す）。こもっている間は `ATO5_BUSY` が 1 で、`OnSecondChange` はほかの予定もランダムトークも出さない（起動直後の二度寝は、出てきてから 90～150 秒後に入れ直す。`ATO5_FUTON_END`）。
   - 布団の中から話す台詞（`ATO5_FUTON_OPEN` `ATO5_FUTON_MUMBLE` `ATO5_POKE_FUTON` `ATO5_CLOCK_FUTON`）は、お嬢のサーフェスを `\s[40]` のまま話す（ほかの `\s[n]` を書かない）。
   - ほかのイベントの台詞（終了、ホイール、時報など）でお嬢が 40 以外になったら、`OnSurfaceChange` が、起こされて出てきたことにする（`ATO5_FUTON_END`）。起動直後の既定のサーフェスで誤って出てこないよう、40 が一度表示されてから（`ato5_futon_shown`）見る。
-  - 布団の絵（`shell/master/surface40.png`）の元は `devtools/futon/`（gpt-image で surface0 を画風の参考に生成したもの）。`image.ps1 edit <元画像> 'threshold 128' 'resize 231x462 filter=box' 'crop 0,1,231,460'` で作った。
+  - 布団の絵（`shell/master/surface40.png`）は `devtools/svg/futon.py` が描く。`devtools/futon/` の画像は、下敷きにした以前の絵（gpt-image で生成したもの）で、シェルには使っていない。
 - 寝言の書き方: 寝言の材料は「寝室の設定」だけ（家名・本名・社交界・夜会・お茶会・Claudia は入れない。夢の話なので漏れやすい）。`ATO5_DREAM` と `ATO5_ROLL` は、`\0\s[21]` を呼び出し側が付けるか、各候補が自分で付ける（`ATO5_DREAM` は付けない、`ATO5_ROLL` は付ける）。どちらも `\e` と `\1` を書かない（後ろに蹴り出しや置き時計ゅうの一言がつながる）。置き時計ゅうに返させるのは `ATO5_DREAM_DUO`（`\0` の寝言のあとに `\1` で終わる。`\e` は付けない）と `ATO5_CLOCK_NAP_NOTE`（`\w9\1` で始まる。`\e` は付けない）。どちらも、置き時計ゅうが寝ることはなく（「私ハ寝マセン」と否定するのはよい）、言うのは実際の値（時刻、経過、通算の二度寝の回数 `ato5_rec_naps`、壁に当たった回数）だけで、数字は作らない。`ATO5_DREAM_DUO` の、お嬢の本音がこぼれる寝言（「ここ、あったかい」と「だれか、いますの」）は、候補の中で 2 つまでにし、置き時計ゅうが、すぐに記録しないと言うか、聞こえていないと言って打ち消す。`ATO5_DREAM_DUO` を出した回は、置き時計ゅうが話し終えているので、蹴り出し `ATO5_KICK` と `ATO5_CLOCK_NAP_NOTE` は足さない。`ATO5_POKE_NAP` はお嬢だけの台詞にする（後ろに `ATO5_CLOCK_NAP_EXT` がつながる）。`ATO5_CLOCK_NAPPING` は、置き時計ゅうの台詞を空行も含めて 3 行まで。
 - 文字送りを遅くするのは `ATO5_SLOW(倍率)`（`\![set,balloonwait,倍率]`。スクリプトが終わると SSP が元に戻す）。ふつうモードでは空を返す。
 - トレイからの通知（`\![set,trayballoon]`）は `ATO5_NOTIFY` を通し、1起動に `ATO5_NOTIFY_MAX`（2）回まで。予定は `ato5_notify_at`（起動の20～60分後、次は30～60分後）で、`ATO5_SHIFT` でずらす。最小化中は `OnSecondChange` が NOTIFY（Reference3 が 0）になり、返したスクリプトは捨てられるので、最小化中に通知を出す仕組みは作れない。本文に半角のカンマを入れない。Windows 10 以降はトースト通知になり、通知音は Windows の設定しだい（ゴーストが鳴らす音ではないので、「音の再生はしない」の決まりには当たらない、と作者が判断した）。ふつうモードでは出さない。
@@ -158,9 +158,9 @@ Claudia の内面は、Claude という誠実で有能な芯。お嬢の内面�
 
 ダブルクリックの反応は、当たり判定ごとに、ここから材料を取る: `Face`（ほっぺ、寝癖、鼻ちょうちん、よだれの跡）、`Bust`（パジャマのボタン、丸襟、ピンクの目覚まし時計）、`Head`（ナイトキャップ、ぼんぼん、縦ロール、アホ毛）、`Pillow`（枕）、`Feet`（スリッパ）。置き時計ゅうは、`ClockFace`（顔）、`Dial`（文字盤と針）、`Knob`（頭の丸い飾り。ボタンではない）。
 
-シェルは `shell/master/`（`\0` は 231x460、`\1` は 117x160。32bit RGBA PNG、`seriko.use_self_alpha,1`）。`\0` はナイトキャップ、紫の縦ロール、水色のボタン付きパジャマ、ピンクの目覚まし時計と枕を持った姿。`\1` は点の目と横一文字の口の、木の置き時計（gpt-image で生成し、アルファを 128 で 2 値化してから box で縮小した。生成画像は本体がわずかに半透明で、周りに薄い光の輪が出るため。lanczos で縮小すると縁の外に薄い輪が出る）。
+シェルは `shell/master/`（`\0` は 231x460、`\1` は 117x160。32bit RGBA PNG、`seriko.use_self_alpha,1`）。`\0` はナイトキャップ、紫の縦ロール、水色のボタン付きパジャマ、ピンクの目覚まし時計と枕を持った姿。`\1` は点の目と横一文字の口の、木の置き時計。
 
-0〜9 と 25 は UKADOC の「サーフェスIDの割り振り」（事実上の標準）に合わせる。このゴースト独自の表情は 20〜24。どれも `devtools/svg/` の SVG から作る: 素の絵と部位は `ato5.py`（部位 `PARTS`、色 `COLORS`）、表情は `faces.py`（`FACES`。目、まつ毛、眉、口、頬、記号だけが違う）、シェルへの書き出しは `build_shell.py`。シェルの画像は直接直さない。シェルには合成済みの画像を入れず、surface0 と違う画素だけの部品 `face<N>.png`（左上は surface0 の左上）を、`surfaces.txt` の `surface.append<N>` の `element`（element0 が surface0.png、element1 が face<N>.png、どちらも overlay の 0,0）で SSP に重ねさせる。部位は、隠れる所まで描き、1 つ外しても穴があかないようにする（服の下の体は描いていない）。表現のよさを体の構造より優先する（まつ毛が髪や顔の輪郭からはみ出すのはよい。作者の方針）。表情を 1 枚の絵で見るときは `python devtools/flatten-surface.py <番号> <出力.png>`。立ち絵を直したら、アイコン、メニュー、サムネイル、紹介サイトの画像と `.ukagaka/` も作り直す（手順は `devtools/README.md` の「立ち絵を直したら」）。以前の作り方（`devtools/make-face.ps1` と `devtools/face/`）は記録として残してあるだけで、実行しない（`face<N>.png` を上書きしてしまう）。
+0〜9 と 25 は UKADOC の「サーフェスIDの割り振り」（事実上の標準）に合わせる。このゴースト独自の表情は 20〜24。どれも `devtools/svg/` の SVG から作る: 素の絵と部位は `ato5.py`（部位 `PARTS`、色 `COLORS`）、表情は `faces.py`（`FACES`。目、まつ毛、眉、口、頬、記号だけが違う）、シェルへの書き出しは `build_shell.py`。正装（30）は `dress.py`、布団（40）は `futon.py`、Zzz（201-203）は `zzz.py`、置き時計ゅう（10, 11）は `clock.py` で、どれも同じように部位（`PARTS`）と色（`COLORS`）に分けてある（レース、宝石、撚り紐、房、織り柄などの飾りは `trim.py`）。1 枚だけ直したときは、`build_shell.py 30` のように番号を付けて、その絵だけを書き出す。シェルの画像は直接直さない。シェルには合成済みの画像を入れず、surface0 と違う画素だけの部品 `face<N>.png`（左上は surface0 の左上）を、`surfaces.txt` の `surface.append<N>` の `element`（element0 が surface0.png、element1 が face<N>.png、どちらも overlay の 0,0）で SSP に重ねさせる。部位は、隠れる所まで描き、1 つ外しても穴があかないようにする（服の下の体は描いていない）。表現のよさを体の構造より優先する（まつ毛が髪や顔の輪郭からはみ出すのはよい。作者の方針）。表情を 1 枚の絵で見るときは `python devtools/flatten-surface.py <番号> <出力.png>`。立ち絵を直したら、アイコン、メニュー、サムネイル、紹介サイトの画像と `.ukagaka/` も作り直す（手順は `devtools/README.md` の「立ち絵を直したら」）。以前の作り方（`devtools/make-face.ps1` と `devtools/face/`）は記録として残してあるだけで、実行しない（`face<N>.png` を上書きしてしまう）。
 
 | 番号 | キャラクター | 表情・内容 | 使い方の例 |
 |---|---|---|---|
@@ -187,7 +187,7 @@ Claudia の内面は、Claude という誠実で有能な芯。お嬢の内面�
 
 - 当たり判定（`surfaces.txt` の `collision`、surface0-9, 20-25 共通。surface30 は同じ名前で座標だけ別。先に書いたものが優先）: `Face`（顔）、`Bust`（胴体）、`Head`（ナイトキャップと髪。いちばん奥の大きな範囲で、なでると眠る `OnMouseMove` が使う）、`Pillow`（左手で引きずっている枕）、`Feet`（スリッパ）。`Pillow` と `Feet` は surface30 には無い（正装には枕もスリッパも無い）。surface40（布団）の当たり判定は `Futon` だけ（ダブルクリックで、出てくる予定が延びる）。名前と順番は辞書が使うので変えない。`\1`（surface10, 11 共通）は `ClockFace`（顔）、`Dial`（文字盤）、`Knob`（頭のてっぺんの丸い飾り）。`\0` と同じ名前にしない（`Head` のなでなどが時計に効いてしまう）。マウスのイベントは Reference3 で `\0` と `\1` を分ける（`OnMouseDoubleClick` の `\1` は `ATO5_CLOCK_POKE` / `ATO5_CLOCK_DIAL` / `ATO5_CLOCK_KNOB` など、`OnMouseWheel` は `\1` では何もしない、`OnMouseDragEnd` の `\1` は時計の一言）。
 - ツールチップ（`surfaces.txt` の `sakura.tooltips` / `kero.tooltips`）: Face / Bust / Head / Futon と ClockFace / Dial に、さわったときの注意書き（Pillow / Feet / Knob には付けない）。名前ごとなので、正装の surface30 でも同じ文が出る（Bust は「パジャマのボタン」のまま。正装は一瞬なので許している）
-- surface30 の元画像は `devtools/dress/dress-source.png`（gpt-image が surface0 を 768x1536 に拡大した絵を編集したもの）。`image.ps1 edit dress-source.png 'threshold 128' 'resize 231x462 filter=box' 'crop 0,1,231,460'` で作った。
+- surface30 は `devtools/svg/dress.py` が描く。`devtools/dress/dress-source.png` は、下敷きにした以前の絵（gpt-image が surface0 を拡大した絵を編集したもの）で、シェルには使っていない。
 - 画像がない番号、トークで使わないサーフェス（アニメーション用の部品など）: 101（瞬きのパーツ。目だけ）、102（口パクのパーツ。口だけ）、201-203（Zzz のパーツ）、900（\0 のダーク用の暗い層。231x460）、901（\1 のダーク用の暗い層。117x160）
 - サーフェスの名前と一覧: `shell/master/surfacetable.txt`（SSP の開発用パレットの「サーフィステスト」などで使う）。表情・正装・布団・置き時計ゅうの番号と名前は、上の表と合わせてある。部品（101、102、201-203、900、901）は `group,__disabled` に `__parts` として入れて、一覧に出さない。`option,DisableNoDefineSurfaces` で、定義も名前も無いサーフェスは一覧に出さない。サーフェスや部品を足したら、ここにも足す。
 - ダークモードの立ち絵（着せ替え）: 全サーフェス（0-9、20-25、30、40 と、\1 の 10、11）に、着せ替え `animation999`（`animation999.interval,bind`）を足し、真っ黒で半透明の層（900 / 901）を `blend-multiply-fast`（外形を変えず、不透明なところだけ乗算）で重ねて、立ち絵全体を約 3 割暗くする。層の画像は `devtools/dark/make-dark-layer.ps1` が作る（`-Alpha` で濃さ、`-Red` `-Green` `-Blue` で色を変えられる。今は黒で alpha 80 = 31 % 暗く）。

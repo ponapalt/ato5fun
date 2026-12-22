@@ -737,45 +737,46 @@ PARTS = [
 ]
 
 
-def draw(hide=(), only=None, swap=None, palette=None):
+def draw(hide=(), only=None, swap=None, palette=None, parts=PARTS, colors=COLORS, size=(W, H)):
     """立ち絵を 1 枚描いて、SVG の文字列を返す。
 
     hide: 描かない部位の id / only: 描く部位の id（ほかは描かない）
     swap: {id: 関数} で、部位を別の描き方に差し替える / palette: {色の名前: 色} で、色を替える
+    parts, colors, size: 部位の一覧、色、画布の大きさ。ほかの立ち絵（dress.py など）は、自分のものを渡す
     """
-    ids = {p[0] for p in PARTS}
+    ids = {p[0] for p in parts}
     if 'bangs' in hide:
         hide = [*hide, 'hair-shadow']
     for i in [*hide, *(only or ()), *(swap or {})]:
         if i not in ids:
             raise KeyError(f'知らない部位: {i}')
     for k in palette or {}:
-        if k not in COLORS:
+        if k not in colors:
             raise KeyError(f'知らない色: {k}')
     C.clear()
-    C.update(COLORS, **(palette or {}))
+    C.update(colors, **(palette or {}))
     restart()
     now.clear()
-    now.update({i: part for i, _, part in PARTS}, **(swap or {}))
-    for i, name, part in PARTS:
+    now.update({i: part for i, _, part in parts}, **(swap or {}))
+    for i, name, part in parts:
         if i in hide or only is not None and i not in only:
             continue
         emit(f'<g id="{i}" inkscape:groupmode="layer" inkscape:label="{name}">')
         soft[0] = i in HAIR
         now[i]()
         emit('</g>')
-    return svg()
+    return svg(size)
 
 
-def parts_sheet(path):
+def parts_sheet(path, parts=PARTS, draw=draw, size=(W, H), skip=('marks',)):
     """部位を 1 つずつ描いて並べた一覧。奥のものから順に、左上から並ぶ。大きさは部位ごとに違う。"""
     from PIL import Image, ImageDraw, ImageFont
     import tempfile
     n, w, h = 7, 210, 200
-    todo = [p for p in PARTS if p[0] != 'marks']  # 記号は、素の絵には無い
+    todo = [p for p in parts if p[0] not in skip]  # 記号は、素の絵には無い
     with tempfile.TemporaryDirectory() as t:
         jobs = [(draw(only=[i]), os.path.join(t, f'{i}.png')) for i, _, _ in todo]
-        render(jobs)
+        render(jobs, size=size)
         s = Image.new('RGB', (w * n, (h + 40) * -(-len(todo) // n)), '#F4F1FA')
         d = ImageDraw.Draw(s)
         big, small = (ImageFont.truetype('meiryo.ttc', k) for k in (13, 11))
@@ -792,12 +793,16 @@ def parts_sheet(path):
     s.save(path)
 
 
-if __name__ == '__main__':
-    here = os.path.dirname(os.path.abspath(__file__))
-    if sys.argv[1:] == ['--parts']:
-        parts_sheet(os.path.join(here, 'parts.png'))
-        sys.exit()
-    s = draw()
-    with open(os.path.join(here, 'ato5.svg'), 'w', encoding='utf-8', newline='\n') as fp:
+def save(name, s, size=(W, H)):
+    """このフォルダに <name>.svg と <name>.png を書き出す。"""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
+    with open(p + '.svg', 'w', encoding='utf-8', newline='\n') as fp:
         fp.write(s)
-    render([(s, os.path.join(here, 'ato5.png'))])
+    render([(s, p + '.png')], size=size)
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--parts']:
+        parts_sheet(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'parts.png'))
+    else:
+        save('ato5', draw())
