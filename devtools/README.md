@@ -1,4 +1,80 @@
-# 表情の増やし方（顔だけ差し替え方式）
+# 立ち絵（`devtools/svg/`）
+
+シェルの surface0 と表情（1〜9、20〜25）、瞬き（101）、口パク（102）は、Python のスクリプトが座標から部位ごとに描く SVG から作ります。画像生成 AI は使いません（形と色は、gpt-image で作った以前の立ち絵から読み取りました）。30（正装）、40（布団）、201〜203（Zzz）、置き時計ゅうの 10 と 11 は、以前の画像のままです。
+
+このフォルダ（`devtools/`）は開発用です。nar にもネットワーク更新にも入りません（`.narignore`）。
+
+| ファイル | 中身 |
+|---|---|
+| `pen.py` | 画材箱。なめらかな曲線、入りと抜きのある線、影つきの面、もこもこの縁 |
+| `ato5.py` | 素の立ち絵。色（`COLORS`）、部位を描く関数、部位の順番（`PARTS`）、組み立て（`draw`） |
+| `faces.py` | 表情。違うのは `FACES` の値（目、まつ毛、眉、口、頬、記号）だけで、髪と服は素の絵と共通 |
+| `build_shell.py` | SVG の絵を 1/4 に縮めて、`shell/master/` の `surface0.png`、`face<N>.png`、`surface101.png`、`surface102.png` を書き出す |
+| `ato5.svg` / `ato5.png` | 素の立ち絵（924x1840。シェルの 4 倍） |
+| `parts.png` | 部位の一覧（名前と id） |
+| `surfaces/` | 表情ごとの SVG と PNG、顔を並べた見本 `sheet.png` |
+
+```
+python devtools/svg/ato5.py            素の立ち絵
+python devtools/svg/ato5.py --parts    部位の一覧
+python devtools/svg/faces.py [番号...]  表情（番号を書かなければ全部）
+python devtools/svg/build_shell.py     シェルの画像
+```
+
+Python 3 と `playwright`、`Pillow`、`numpy`、Chrome が要ります。SVG と PNG は生成物なので、直接直さず、スクリプトを直して描き直します。
+
+- **座標**: 924x1840 の画布で書きます。シェルの座標（231x460）の 4 倍です。`P('x,y x,y ...')` が点の並びで、`c` を付けた点は角になります。
+- **部位を外す・差し替える**: `draw(hide=['cap'])` で外し、`draw(swap={'cap': 関数})` で別の描き方に差し替えます。部位は、ほかの部位に隠れる所まで描いてあるので、帽子、時計、枕、縦ロール、後ろ髪などは、1 つ外しても穴があきません（縦ロールの下には、まっすぐな横髪があります）。前髪の影は、前髪の形から自動で描かれます。
+- **服の下の体は描いていません。** 上着とズボンは、外さずに、別の服に差し替えて使います。
+- **色違い**: `draw(palette=dict(cloth='#FBD9E4', cloth_shade='#F0B3CB'))` のように、`COLORS` の名前で色を替えます。
+- **表情と組み合わせる**: `draw(hide=['cap'], swap=faces.swaps(21))`。表情を足すときは、`FACES` に番号を足します。
+- **目の形を直すとき**: まぶたの線（`LASHES`、`FACES` の `lashes`）を直すと、まつ毛、白目の上の縁、目尻の回り込みが一緒に動きます。`EYES`（`eyes`）に書くのは、下の縁、瞳、光だけです。
+- **見栄えを体の構造より優先する**: まつ毛と眉は、前髪より手前に描き、顔の輪郭からはみ出させてかまいません。
+
+シェルの表情は、surface0 に顔の部品 `face<N>.png`（surface0 と違う画素だけ。左上は surface0 の左上）を、`surfaces.txt` の `element` で重ねたものです。1 枚の絵で見たいときは `python devtools/flatten-surface.py <番号> <出力.png>` を使います（アイコン、メニュー、サムネイルの道具も使います）。置き時計ゅうの 11（刮目）も、surface10 に `face11.png` を重ねたものです。
+
+## 立ち絵を直したら
+
+1. `ato5.py` と `faces.py` で、絵を描き直して見る。
+2. `build_shell.py` で、シェルの画像を書き出す。
+3. ukagaka-developer の `check-shell.ps1` と `dump-surface.ps1`（`-Compare HEAD`、`-Animation`、`-Bind '明暗,ダーク'`）で確かめる。
+4. 立ち絵を使う素材を作り直す: `make-icon.ps1`、`make-menu.ps1`、`make-thumbnail.ps1`、`make-site-images.py`（下の表）。`.ukagaka/icon.png` は `ghost/master/icon/awake.png`、`.ukagaka/preview/sakura.png` は `surface0.png` の複製に入れ替える。
+
+## 表情を足すとき
+
+`faces.py` の `FACES` に番号（26 以降）を足し、`surfaces.txt` に `surface.append<N>` の `element` と、当たり判定の行（`surface0,1,2,...`）、ダークモードの行（`surface.append0-9,20-25,30,40`）の番号を足します。`surfacetable.txt` と `GHOST.md` の表にも足します。
+
+# バルーン、右クリックメニュー、サムネイル、トレイのアイコンの作り直し
+
+どれも Windows PowerShell 5.1 だけで描きます（画像生成 AI は使いません）。キャラクターの絵は `shell/master/` の画像を使うので、シェルを描き直したらメニューとサムネイルも作り直します。
+
+| スクリプト | 作るもの | 日本語の文字 |
+|---|---|---|
+| `devtools/balloon/make-balloon.ps1` | 同梱バルーン `ato5fun/`（画像すべてと、`devtools/balloon/text/` のテキストのコピー） | `devtools/balloon/text/` |
+| `devtools/dark/make-dark-layer.ps1` | `shell/master/surface900.png`（\0、231x460）と `surface901.png`（\1、117x160）。ダークモードの立ち絵を暗くする、黒で半透明の層（`-Alpha` で濃さ、`-Red` `-Green` `-Blue` で色） | なし |
+| `devtools/menu/make-menu.ps1` | `ghost/master/menu/menu_*.png`（\0 用）と `menu_clock_*.png`（\1 用）、SSP のダークモード用の `menu_dark_*.png` と `menu_clock_dark_*.png` | なし |
+| `devtools/thumbnail/make-thumbnail.ps1` | ルートの `thumbnail.png`（560x315） | `devtools/thumbnail/text.txt` |
+| `devtools/site/make-site-images.py`（Python） | 紹介サイト `site/img/` の画像（立ち絵、表情の切り抜き、favicon、OGP `ogp.png` 1200x630）。`thumbnail.png` と同じ夜空の絵柄 | OGP の文字だけスクリプトの中 |
+| `devtools/icon/make-icon.ps1` | タスクトレイのアイコン `ghost/master/icon/awake.png`（surface0 の顔。静止画）と `nap.png`（surface21 の寝顔に z → zZ → zZz。1 コマ 0.9 秒の APNG） | なし |
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File devtools/balloon/make-balloon.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File devtools/menu/make-menu.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File devtools/thumbnail/make-thumbnail.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File devtools/icon/make-icon.ps1
+```
+
+- `ato5fun/` の中は生成物です。直接直さず、スクリプトか `devtools/balloon/text/` を直して作り直します。
+- バルーンの本文は、1 行に全角 25 文字（`font.height,14`）、\0 は 10 行、\1 は 5 行入ります。トークは SSP 標準のバルーン「ssp」（24 文字 × 10 行、相方 5 行）で書かれてきたので、それより狭くしないこと。大きさや文字を変えるときは、`descript.txt` の行数の説明と `validrect` も合わせます。
+- ダーク用のバルーン（4〜7 番。4/5 がふつうの大きさ、6/7 が縦長。奇数は右向き）は、同じ形を夜の配色で描いたものです。`make-balloon.ps1` の `$lookSD`（深いすみれ色の枕カバー）と `$lookKD`（くるみ色の置き時計）で色を決め、文字の色は `text/dark-sakura.txt` と `text/dark-kero.txt` が `balloon?4s.txt` 〜 `balloon?7s.txt` になります。使うのは辞書の `ATO5_DARK_APPLY`（`ghost/master/dic/ato5/main.dic`）で、ダークモードのとき `\b[4]` を差し込みます（立ち絵の着せ替えも同じ関数が差し込みます）。矢印、マーカー、入力ボックス、サムネイルは、ふつうのままです。ふつうのバルーンの高さや行数を変えたら、ダーク用も同じ高さにそろえます。
+- 配色: \0 は、パジャマの水色の地（250,249,255 → 232,237,252）、髪のラベンダーの縁（122,86,165）、ナイトキャップの桃色のステッチ（236,145,186）、月の黄色（240,196,104）、夜のすみれ色の文字（62,47,91）。\1 は、クリーム色の文字盤（254,248,238 → 245,229,206）、木の枠（190,125,88）、真鍮（222,180,102）、胡桃色の文字（74,44,28）。メニューの文字色は `ghost/master/dic/ato5/mouse.dic` の `ATO5_MENU_COLOR` にもあります。
+- 「11時55分」（あと5分）の針は、バルーンの \1 の透かしと、\1 のメニューのサイドバーの文字盤にあります。
+- トレイのアイコンは、SSP 2.9.40 以降で PNG と APNG を読めます（それより前の SSP は .ico しか読めないので、SSP の標準のアイコンになります）。`make-icon.ps1` は `image.ps1` で切り抜いたコマを、自前で APNG につなぎます。
+- スクリプトは ASCII だけで書いてあります（BOM のない日本語は 5.1 で文字化けするため）。日本語はテキストファイルに置きます。
+
+# 以前の方法: 画像生成 AI による顔の差し替え（今は使っていない）
+
+**`make-face.ps1` と `devtools/face/compose-face.py` を実行しないでください。** SVG から作った `shell/master/face<N>.png` を上書きし、今の surface0 とは合わない部品になります。以前の表情の生成元（`devtools/face/src/`）と作り方の記録として残してあります。以下は、当時の説明のままです。
 
 あと5分ちゃんのシェルの表情（surface1〜9、20〜25）は、どれも **surface0 の顔の部分だけを画像生成 AI で描き直したもの** です。シェルに入っているのは、surface0 と、顔の部品 `shell/master/face<N>.png`（左上を surface0 の左上にそろえ、顔のまわり以外は透明。右と下の透明な部分は切り落としてある）だけで、`surfaces.txt` の `element` で SSP が重ねます。髪、帽子、体、時計、枕は surface0 そのものなので、surface0 の顔の外を直せば、全部の表情に効きます。新しい表情も、同じ方法で足せます。
 
@@ -134,31 +210,3 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <scripts>/dump-surface.ps1 -
 ## ライセンス
 
 この方法で作った画像も、ほかのシェル画像と同じく The Unlicense です（`LICENSE`）。
-
-# バルーン、右クリックメニュー、サムネイル、トレイのアイコンの作り直し
-
-どれも Windows PowerShell 5.1 だけで描きます（画像生成 AI は使いません）。キャラクターの絵は `shell/master/` の画像を使うので、シェルを描き直したらメニューとサムネイルも作り直します。
-
-| スクリプト | 作るもの | 日本語の文字 |
-|---|---|---|
-| `devtools/balloon/make-balloon.ps1` | 同梱バルーン `ato5fun/`（画像すべてと、`devtools/balloon/text/` のテキストのコピー） | `devtools/balloon/text/` |
-| `devtools/dark/make-dark-layer.ps1` | `shell/master/surface900.png`（\0、231x460）と `surface901.png`（\1、117x160）。ダークモードの立ち絵を暗くする、黒で半透明の層（`-Alpha` で濃さ、`-Red` `-Green` `-Blue` で色） | なし |
-| `devtools/menu/make-menu.ps1` | `ghost/master/menu/menu_*.png`（\0 用）と `menu_clock_*.png`（\1 用）、SSP のダークモード用の `menu_dark_*.png` と `menu_clock_dark_*.png` | なし |
-| `devtools/thumbnail/make-thumbnail.ps1` | ルートの `thumbnail.png`（560x315） | `devtools/thumbnail/text.txt` |
-| `devtools/site/make-site-images.py`（Python） | 紹介サイト `site/img/` の画像（立ち絵、表情の切り抜き、favicon、OGP `ogp.png` 1200x630）。`thumbnail.png` と同じ夜空の絵柄 | OGP の文字だけスクリプトの中 |
-| `devtools/icon/make-icon.ps1` | タスクトレイのアイコン `ghost/master/icon/awake.png`（surface0 の顔。静止画）と `nap.png`（surface21 の寝顔に z → zZ → zZz。1 コマ 0.9 秒の APNG） | なし |
-
-```
-powershell -NoProfile -ExecutionPolicy Bypass -File devtools/balloon/make-balloon.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File devtools/menu/make-menu.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File devtools/thumbnail/make-thumbnail.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File devtools/icon/make-icon.ps1
-```
-
-- `ato5fun/` の中は生成物です。直接直さず、スクリプトか `devtools/balloon/text/` を直して作り直します。
-- バルーンの本文は、1 行に全角 25 文字（`font.height,14`）、\0 は 10 行、\1 は 5 行入ります。トークは SSP 標準のバルーン「ssp」（24 文字 × 10 行、相方 5 行）で書かれてきたので、それより狭くしないこと。大きさや文字を変えるときは、`descript.txt` の行数の説明と `validrect` も合わせます。
-- ダーク用のバルーン（4〜7 番。4/5 がふつうの大きさ、6/7 が縦長。奇数は右向き）は、同じ形を夜の配色で描いたものです。`make-balloon.ps1` の `$lookSD`（深いすみれ色の枕カバー）と `$lookKD`（くるみ色の置き時計）で色を決め、文字の色は `text/dark-sakura.txt` と `text/dark-kero.txt` が `balloon?4s.txt` 〜 `balloon?7s.txt` になります。使うのは辞書の `ATO5_DARK_APPLY`（`ghost/master/dic/ato5/main.dic`）で、ダークモードのとき `\b[4]` を差し込みます（立ち絵の着せ替えも同じ関数が差し込みます）。矢印、マーカー、入力ボックス、サムネイルは、ふつうのままです。ふつうのバルーンの高さや行数を変えたら、ダーク用も同じ高さにそろえます。
-- 配色: \0 は、パジャマの水色の地（250,249,255 → 232,237,252）、髪のラベンダーの縁（122,86,165）、ナイトキャップの桃色のステッチ（236,145,186）、月の黄色（240,196,104）、夜のすみれ色の文字（62,47,91）。\1 は、クリーム色の文字盤（254,248,238 → 245,229,206）、木の枠（190,125,88）、真鍮（222,180,102）、胡桃色の文字（74,44,28）。メニューの文字色は `ghost/master/dic/ato5/mouse.dic` の `ATO5_MENU_COLOR` にもあります。
-- 「11時55分」（あと5分）の針は、バルーンの \1 の透かしと、\1 のメニューのサイドバーの文字盤にあります。
-- トレイのアイコンは、SSP 2.9.40 以降で PNG と APNG を読めます（それより前の SSP は .ico しか読めないので、SSP の標準のアイコンになります）。`make-icon.ps1` は `image.ps1` で切り抜いたコマを、自前で APNG につなぎます。
-- スクリプトは ASCII だけで書いてあります（BOM のない日本語は 5.1 で文字化けするため）。日本語はテキストファイルに置きます。

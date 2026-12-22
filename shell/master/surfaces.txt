@@ -37,7 +37,7 @@ surface40
 }
 
 // 表情: surface0 に顔の部品 (face<N>.png。左上は surface0 の左上で、顔のまわり以外は透明。右と下の透明な部分は切り落としてある) を重ねる
-// 部品は devtools/face/compose-face.py が作る。1 枚の絵で見たいときは devtools/flatten-surface.py
+// surface0 と部品、瞬き (101)、口 (102) は devtools/svg/build_shell.py が作る。1 枚の絵で見たいときは devtools/flatten-surface.py
 surface.append1
 {
 	element0,overlay,surface0.png,0,0

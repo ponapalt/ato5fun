@@ -35,7 +35,7 @@
 - 同梱物は別: `ghost/master/yaya.dll` は BSD-3-Clause（整備班。バイナリを配る以上、著作権表示とライセンス全文を `readme.md` に載せ続ける（紹介サイトにも載せているが、サイトは nar に入らないので、readme が本体）。yaya.dll を更新したらそこも確かめる）、`ghost/master/dic/system/` は yaya-dic の The Unlicense。
 - 辞書: The Unlicense
 - 同梱バルーン、右クリックメニューの画像（`ghost/master/menu/`）、サムネイル（ルートの `thumbnail.png`）: The Unlicense。`devtools/balloon/`、`devtools/menu/`、`devtools/thumbnail/` のスクリプトで描いたもの（キャラクターの絵はシェルの画像）
-- シェル: The Unlicense。画像は画像生成 AI（gpt-image）でこのゴースト用に新規に生成し、`ukagaka-developer` の `image.ps1` で加工したもの。
+- シェル: The Unlicense。お嬢の立ち絵と表情（surface0-9, 20-25、101、102）は、Claude が書いた Python（`devtools/svg/`）が座標から描く SVG（形と色は、gpt-image で作った以前の立ち絵から読み取った）。正装（30）、布団（40）、Zzz（201-203）、置き時計ゅう（10, 11）は、画像生成 AI（gpt-image）でこのゴースト用に新規に生成し、`ukagaka-developer` の `image.ps1` で加工したもの。
 
 ## 辞書の構成
 
@@ -160,7 +160,7 @@ Claudia の内面は、Claude という誠実で有能な芯。お嬢の内面�
 
 シェルは `shell/master/`（`\0` は 231x460、`\1` は 117x160。32bit RGBA PNG、`seriko.use_self_alpha,1`）。`\0` はナイトキャップ、紫の縦ロール、水色のボタン付きパジャマ、ピンクの目覚まし時計と枕を持った姿。`\1` は点の目と横一文字の口の、木の置き時計（gpt-image で生成し、アルファを 128 で 2 値化してから box で縮小した。生成画像は本体がわずかに半透明で、周りに薄い光の輪が出るため。lanczos で縮小すると縁の外に薄い輪が出る）。
 
-0〜9 と 25 は UKADOC の「サーフェスIDの割り振り」（事実上の標準）に合わせる。このゴースト独自の表情は 20〜24。0 と 30（正装）以外はすべて、surface0 の顔の部分だけを gpt-image で描き直したもの。シェルには合成済みの画像を入れず、顔の部品 `face<N>.png`（左上を surface0 の左上にそろえ、顔のまわり以外は透明。右と下の透明な部分は切り落としてある）を、`surfaces.txt` の `surface.append<N>` の `element`（element0 が surface0.png、element1 が face<N>.png、どちらも overlay の 0,0）で SSP に重ねさせる。部品は `devtools/face/compose-face.py`（Python）が作る。生成画像を surface0 に位置合わせし、surface0 と違うところだけを部品にする（3 と 7 は汗と怒りマークのぶん、範囲を右上に広げてある）。生成元は `devtools/face/src/`（20 は前の段階の全身の絵から、ほかは surface0 の頭部を描き直したもの。20 は顔の中身が下にずれるので、目と口だけを 5 ドット上げて部品にし、あごと頬の輪郭のまわりは消しマスク `surface20-erase.png` で外して surface0 の線を使う）で、`python devtools/face/compose-face.py --all` で全部の部品を作り直せる。新しい表情も同じ方法で足す（手順は `devtools/README.md`。`devtools/` は nar に入らない）。表情を 1 枚の絵で見るときは `python devtools/flatten-surface.py <番号> <出力.png>`（アイコン、メニュー、サムネイルの道具もこれを使う）。21 を変えたら `make-icon.ps1` と `make-menu.ps1`、20 を変えたら `make-thumbnail.ps1` も実行する。surface0 を直したときは、顔の外だけなら部品はそのままでよいが、顔のまわりを変えたら `--all` で部品を作り直す。
+0〜9 と 25 は UKADOC の「サーフェスIDの割り振り」（事実上の標準）に合わせる。このゴースト独自の表情は 20〜24。どれも `devtools/svg/` の SVG から作る: 素の絵と部位は `ato5.py`（部位 `PARTS`、色 `COLORS`）、表情は `faces.py`（`FACES`。目、まつ毛、眉、口、頬、記号だけが違う）、シェルへの書き出しは `build_shell.py`。シェルの画像は直接直さない。シェルには合成済みの画像を入れず、surface0 と違う画素だけの部品 `face<N>.png`（左上は surface0 の左上）を、`surfaces.txt` の `surface.append<N>` の `element`（element0 が surface0.png、element1 が face<N>.png、どちらも overlay の 0,0）で SSP に重ねさせる。部位は、隠れる所まで描き、1 つ外しても穴があかないようにする（服の下の体は描いていない）。表現のよさを体の構造より優先する（まつ毛が髪や顔の輪郭からはみ出すのはよい。作者の方針）。表情を 1 枚の絵で見るときは `python devtools/flatten-surface.py <番号> <出力.png>`。立ち絵を直したら、アイコン、メニュー、サムネイル、紹介サイトの画像と `.ukagaka/` も作り直す（手順は `devtools/README.md` の「立ち絵を直したら」）。以前の作り方（`devtools/make-face.ps1` と `devtools/face/`）は記録として残してあるだけで、実行しない（`face<N>.png` を上書きしてしまう）。
 
 | 番号 | キャラクター | 表情・内容 | 使い方の例 |
 |---|---|---|---|
@@ -195,7 +195,7 @@ Claudia の内面は、Claude という誠実で有能な芯。お嬢の内面�
   - 瞬き（101）、口パク（102）、Zzz（201-203）の部品には、定義しない。本体の着せ替えが、あとから重なる部品の上まで覆うので、部品にも定義すると二重に暗くなる（SSP の `dump-surface.ps1 -Bind` で確かめた。部品の中だけ 0.68 × 0.68 になり、四角い染みに見える）。
   - `surface.append` は、すでにある定義にしか付かない。`surface11` は `surface10,11` のブレースで初めてできるので、\1 側の `surface.append10,11` は、そのブレースより後ろに書く（前に書くと 11 だけ暗くならない）。
   - 見た目は、`dump-surface.ps1 -Surface ... -Scope 0|1 -Bind '明暗,ダーク'` で、ふつうとダークを SSP の描画で見比べられる。`-Animation` を付けると、瞬き・口パク・Zzz のコマも見られる。
-- シェルの一覧（`shell/` 以下と、その作者）: `master`（Claudia。画像は gpt-image で生成）
+- シェルの一覧（`shell/` 以下と、その作者）: `master`（Claudia。画像の作り方は「ライセンス」の節）
 
 ## トークの書き方
 
