@@ -199,7 +199,7 @@ Claudia の内面は、Claude という誠実で有能な芯。お嬢の内面�
   - 正装（30）と布団（40）には着せ替えはない。布団からは、帽子を外していても、ナイトキャップの先が出る。着せ替えへの反応は `dic/ato5/dress.dic`（下の「辞書の構成」の表）。パジャマの色や帽子の有無を、ほかの台詞で決めつけないこと。置き時計ゅうは嘘をつかないので、格好に触れるときは `ato5_pajama` と `ato5_cap_off` を見る。
 - 置き時計ゅうの着せ替え「頭の飾り」（`\1\![bind,頭の飾り,鳩,1]` など）: 「丸い飾り」（既定）「鳩」「国旗」と、ネタの「トースト」「ボクシンググローブ」「あと5分の札」のどれか一つ（`mustselect`）。`animation40`〜`45`、サーフェス 1040〜1045（`popup<N>.png`）。
   - `surface10.png` は、飾りがなく、真鍮の台座だけの絵。飾りは `interpolate` で本体の**奥**に重ねるので、台座から生えて見える。画像の上には、飾りのための 64 の空間をあらかじめ空けてある（負の座標は使わない）。吹き出しの位置は `kero.balloon.offsety,64` で時計の上端にそろえる。
-  - 飛び出す動きは、辞書の `ATO5_POP` が `\![anim,offset]` で付ける。サーフェスを替えると元に戻るので、`\s[n]` のあとに置く。
+  - 飛び出す動きは、辞書の `ATO5_POP` が `\![anim,offset]` で付ける。サーフェスを替えると元に戻るので、`\s[n]` のあとに置く。`surfaces.txt` の `bind+runonce` と `option,shared-index` で動かす案は、`\s[n]` のたびに再生し直されるので使えない（SSP 2.9.52 で確認）。
   - `devtools/flatten-surface.py 10` は、丸い飾りを付け、上の空間を切り落とした 117x160 の絵を出す（メニュー、サムネイル、サイトはこれを使う）。`.ukagaka/preview/kero.png` もこれ。
 - ダークモードの立ち絵（着せ替え）: 全サーフェス（0-9、20-25、30、40 と、\1 の 10、11）に、着せ替え `animation999`（`animation999.interval,bind`）を足し、真っ黒で半透明の層（900 / 901）を `blend-multiply-fast`（外形を変えず、不透明なところだけ乗算）で重ねて、立ち絵全体を約 3 割暗くする。層の画像は `devtools/dark/make-dark-layer.ps1` が作る（`-Alpha` で濃さ、`-Red` `-Green` `-Blue` で色を変えられる。今は黒で alpha 80 = 31 % 暗く）。
   - 着せ替えは `sakura.bindgroup999.name,明暗,ダーク` / `kero.bindgroup999.name,明暗,ダーク`（`shell/master/descript.txt`）。着せ替えメニューには出さず（`\0` は `sakura.menuitem*` に書かない、`\1` は `kero.menuitem*` に書かない）、辞書（`ATO5_DARK_APPLY`）が `\![bind,明暗,ダーク,1/0]` で切り替える。
