@@ -5,7 +5,9 @@ definitions in surfaces.txt lay a face part (face<N>.png) over surface0 / surfac
 The tools that draw icons, menus and the thumbnail from a surface call this script to get the whole
 picture. Only the overlay method is supported (it is the only one the shell uses). A surface without
 element lines is surface<N>.png itself. The dressing-up parts that are on by default (sakura.bindgroup*.default,1
-in descript.txt: the nightcap) are laid on top, because surface0.png has no cap; --bare leaves them out.
+or kero.bindgroup*.default,1 in descript.txt: the nightcap, the round ornament of the clock) are added,
+because surface0.png has no cap and surface10.png no ornament; --bare leaves them out. The top 64 rows of the
+clock are empty room for the ornaments that pop up, so they are cut off (--room keeps them).
 
 Usage (from the ghost root):
   python devtools/flatten-surface.py 21 <out.png>
@@ -20,6 +22,7 @@ import sys
 
 from PIL import Image
 
+ROOM = {10: 64, 11: 64}  # surfaces of \\1 -> empty rows at the top
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -74,22 +77,25 @@ def elements(shell, n):
 
 
 def default_parts(shell, n):
-    """The surfaces that the dressing-up parts on by default lay over surface n: [(surface, x, y)]."""
+    """The surfaces that the dressing-up parts on by default lay over surface n: [(method, surface, x, y)]."""
     with open(os.path.join(shell, 'descript.txt'), encoding='utf-8-sig') as f:
-        on = {int(i) for i in re.findall(r'^sakura\.bindgroup(\d+)\.default,1\s*$', f.read(), re.M)}
+        on = {int(i) for i in re.findall(r'^%s\.bindgroup(\d+)\.default,1\s*$' % ('kero' if n in ROOM else 'sakura'), f.read(), re.M)}
     found = []
     for ln in body(shell, n):
-        m = re.match(r'animation(\d+)\.pattern(\d+),(?:add|overlay|bind),(\d+),-?\d+,(-?\d+),(-?\d+)', ln)
+        m = re.match(r'animation(\d+)\.pattern(\d+),(add|overlay|bind|interpolate),(\d+),-?\d+,(-?\d+),(-?\d+)', ln)
         if m and int(m.group(1)) in on:
-            found.append(tuple(map(int, m.groups())))
+            found.append((int(m[1]), int(m[2]), m[3], int(m[4]), int(m[5]), int(m[6])))
     return [p[2:] for p in sorted(found)]
 
 
-def flatten(shell, n, dressed=True):
+def flatten(shell, n, dressed=True, room=False):
     canvas = compose(shell, n)
-    for part, x, y in default_parts(shell, n) if dressed else ():
-        canvas.alpha_composite(compose(shell, part), (x, y))
-    return canvas
+    for method, part, x, y in default_parts(shell, n) if dressed else ():
+        layer = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
+        layer.alpha_composite(compose(shell, part), (x, y))
+        # interpolate shows the part only where the surface is transparent: the part goes behind
+        canvas = Image.alpha_composite(*((layer, canvas) if method == 'interpolate' else (canvas, layer)))
+    return canvas if room or n not in ROOM else canvas.crop((0, ROOM[n], canvas.width, canvas.height))
 
 
 def compose(shell, n):
@@ -113,8 +119,9 @@ def main():
     ap.add_argument('out')
     ap.add_argument('--shell', default=os.path.join(ROOT, 'shell', 'master'))
     ap.add_argument('--bare', action='store_true', help='without the dressing-up parts')
+    ap.add_argument('--room', action='store_true', help='keep the empty rows above the clock')
     a = ap.parse_args()
-    flatten(a.shell, a.surface, not a.bare).save(a.out)
+    flatten(a.shell, a.surface, not a.bare, a.room).save(a.out)
 
 
 if __name__ == '__main__':

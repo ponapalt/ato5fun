@@ -792,13 +792,13 @@ PARTS = [
 ]
 
 
-def draw(hide=(), only=None, swap=None, palette=None, weave=None, parts=PARTS, colors=COLORS, size=(W, H)):
+def draw(hide=(), only=None, swap=None, palette=None, weave=None, parts=PARTS, colors=COLORS, size=(W, H), top=0):
     """立ち絵を 1 枚描いて、SVG の文字列を返す。
 
     hide: 描かない部位の id / only: 描く部位の id（ほかは描かない）
     swap: {id: 関数} で、部位を別の描き方に差し替える / palette: {色の名前: 色} で、色を替える
     weave: パジャマの柄を描く関数。布の面の名前を受け取る（outfits.py）
-    parts, colors, size: 部位の一覧、色、画布の大きさ。ほかの立ち絵（dress.py など）は、自分のものを渡す
+    parts, colors, size, top: 部位の一覧、色、画布の大きさ、y = 0 より上の高さ。ほかの立ち絵（dress.py など）は、自分のものを渡す
     """
     ids = {p[0] for p in parts}
     if 'bangs' in hide:
@@ -822,7 +822,7 @@ def draw(hide=(), only=None, swap=None, palette=None, weave=None, parts=PARTS, c
         soft[0] = i in HAIR
         now[i]()
         emit('</g>')
-    return svg(size)
+    return svg(size, top)
 
 
 def parts_sheet(path, parts=PARTS, draw=draw, size=(W, H), skip=('marks',)):

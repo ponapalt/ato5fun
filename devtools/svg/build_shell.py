@@ -1,6 +1,6 @@
 """SVG の立ち絵から、シェルの画像（shell/master/）を作る。
 
-python devtools/svg/build_shell.py [番号...]    番号は 0（表情、瞬き、口パク、ナイトキャップも）、10（11 も）、30、40、201（202 と 203 も）、31〜36（パジャマ。outfits.py の番号）。書かなければ全部
+python devtools/svg/build_shell.py [番号...]    番号は 0（表情、瞬き、口パク、ナイトキャップも）、10（11 と、頭の飾りも）、30、40、201（202 と 203 も）、31〜36（パジャマ。outfits.py の番号）。書かなければ全部
 
 作るもの:
   surface0.png        素の立ち絵（231x460）。ナイトキャップはかぶっていない
@@ -12,7 +12,8 @@ python devtools/svg/build_shell.py [番号...]    番号は 0（表情、瞬き�
   surface30.png       正装（dress.py）
   surface40.png       布団（futon.py）
   surface201-203.png  寝顔の頭の上に浮かぶ z（zzz.py。64x64）
-  surface10.png       置き時計ゅう（clock.py。117x160）
+  surface10.png       置き時計ゅう（clock.py。117x224。上の 64 は、頭の飾りが飛び出す空間）。頭の飾りはなく、台座だけ
+  popup<N>.png        着せ替えの、頭の飾り（popup.py の 40 から）。surface10 の奥に重ねる（interpolate）
   face11.png          置き時計ゅうの、見開いた目。surface10 と違う画素だけ
 部品を元の絵（surface0、surface10）に重ねても、その表情を丸ごと描いた絵と同じにならないときは、何も書き出さずに止まる。
 surfaces.txt は書き換えない（BLINK と TALK は、surface.append0 の animation の座標と合わせる）。
@@ -31,6 +32,7 @@ import dress
 import faces
 import futon
 import outfits
+import popup
 import zzz
 from pen import render
 
@@ -38,8 +40,10 @@ SHELL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'sh
 BLINK, TALK = (84, 75), (106, 103)
 NOISE = 3  # 表情の部品に採らない、ごく小さい差
 FACE = (75, 50, 175, 130)  # 表情で変わってよい範囲（左、上、右、下）
-CLOCK_FACE = (25, 32, 92, 60)  # 置き時計ゅうの、同じ範囲
+CLOCK_FACE = (25, 96, 92, 124)  # 置き時計ゅうの、同じ範囲
 JITTER = 10  # この範囲の外の、ブラウザの描画の揺らぎとみなす差（アルファを掛けた値）
+
+SEAM = 60  # 奥に重ねる飾りの、境目の画素に許す差。縮めてから重ねるので、縁の混ざり方が少し違う
 
 
 def shrink(path):
@@ -155,11 +159,19 @@ def pajama(n):
 
 
 def clocks():
-    """置き時計ゅうと、見開いた目。"""
-    img = shots({n: clock.draw(swap=k) for n, k in clock.FACES.items()}, size=clock.SIZE)
+    """置き時計ゅうと、見開いた目、頭の飾り。"""
+    k = dict(size=clock.SIZE)
+    img = shots({n: clock.draw(hide=['knob'], swap=k) for n, k in clock.FACES.items()}, **k)
+    pop = shots({n: clock.draw(only=['knob'], swap={'knob': f}) for n, (_, f) in popup.POPUPS.items()}, **k)
+    whole_ = shots({n: clock.draw(swap={'knob': f}) for n, (_, f) in popup.POPUPS.items()}, **k)
+    for n in pop:  # 奥に重ねた絵が、丸ごと描いた絵と合うか
+        g = gap(over(pop[n], img[10]), whole_[n])
+        print(f'popup{n}: 境目の差 {g:.0f}')
+        if g > SEAM:
+            raise SystemExit(f'popup{n}: 奥に重ねても同じ絵にならない（差 {g:.0f}）')
     p = part(11, img[10], img[11], CLOCK_FACE)
     x0, y0, x1, y1 = Image.fromarray(p).getchannel('A').getbbox()
-    return {'surface10.png': img[10], 'face11.png': p[:y1, :x1]}
+    return {'surface10.png': img[10], 'face11.png': p[:y1, :x1], **{f'popup{n}.png': trim(q) for n, q in pop.items()}}
 
 
 def whole(jobs, **k):

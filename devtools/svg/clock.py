@@ -1,7 +1,8 @@
 """相方の置き時計ゅうを、座標から描く。
 
 元の絵（以前の shell/master/surface10.png）の形と色を読み取って、部位ごとに描き直したもの。
-画布は 468x640（シェルの 117x160 の 4 倍）。部位は PARTS に、奥から手前の順に並べてある。
+画布は 468x896（シェルの 117x224 の 4 倍）。上の 256 は、頭の飾りが飛び出すための空間で、y は負になる（時計の上端が y = 0）。
+部位は PARTS に、奥から手前の順に並べてある。
 
 python clock.py            clock.svg と clock.png（10 = 素）、clock11.svg と clock11.png（11 = 刮目）を描く
 python clock.py --parts    部位の一覧 clock-parts.png を描く
@@ -9,9 +10,11 @@ python clock.py --parts    部位の一覧 clock-parts.png を描く
 import os
 import sys
 import ato5 as a
+import popup
 from pen import *
 
-SIZE = (468, 640)
+HEAD = 256  # 時計の上に空ける高さ
+SIZE = (468, 640 + HEAD)
 COLORS = dict(
     line='#5B3150', inner='#85505A',  # 外の輪郭、内側の線
     wood='#DB9E80', wood_lite='#EDB48F', wood_shade='#CB8A76', wood_deep='#A9686A', grain='#C38470',
@@ -102,11 +105,12 @@ def roof_shadow():
 
 
 def knob():
-    """頭のてっぺんの丸い飾り。ボタンではない。"""
-    with shape(P('197,42c 198,28 206,16 218,8 234,5 250,8 263,17 271,30 274,42c'), C['brass'], C['line'], OUT):
-        tone('250,4 262,22 264,44 280,44 280,10', 'brass_shade', .7, 3)
-        fill(ellipse(222, 19, 9, 6.5, -30), C['brass_lite'], 1, 1.5)
-        fill(ellipse(221, 18, 4, 2.8, -30), '#FFFFFF', .9)
+    """頭のてっぺんの、着せ替えの飾り。素の絵は、丸い飾り（popup.py）。台座と屋根の奥に描く。"""
+    popup.dome()
+
+
+def socket():
+    """飾りの、真鍮の台座。"""
     with shape(P('196,40c 212,37 234,37 258,37 275,40c 278,46 277,52 273,57c 258,60 214,60 197,57c 193,52 193,46'), C['brass'], C['line'], 4.6):
         tone('190,52 234,55 280,52 280,64 190,64', 'brass_shade', .75, 1.5)
         tone('200,43 220,42 238,42 220,46', 'brass_lite', .9, 1)
@@ -157,6 +161,7 @@ def mouth():
 
 
 PARTS = [
+    ('knob', '頭の飾り（着せ替え）', knob),
     ('feet', '足', feet),
     ('base', '台', base),
     ('roof-back', '屋根（奥の段）', roof_back),
@@ -164,7 +169,7 @@ PARTS = [
     ('rim', '裾の縁', rim),
     ('roof-shadow', '屋根の影', roof_shadow),
     ('roof', '屋根（手前の段）', roof),
-    ('knob', '頭の飾り', knob),
+    ('socket', '飾りの台座', socket),
     ('ring', '文字盤と枠', ring),
     ('ticks', '目盛り', ticks),
     ('hands', '針', hands),
@@ -176,7 +181,7 @@ FACES = {10: {}, 11: dict(eyes=eyes_wide)}  # シェルの番号ごとの、部�
 
 def draw(**k):
     """使い方は ato5.draw と同じ。"""
-    return a.draw(parts=PARTS, colors=COLORS, size=SIZE, **k)
+    return a.draw(parts=PARTS, colors=COLORS, size=SIZE, top=HEAD, **k)
 
 
 if __name__ == '__main__':

@@ -11,7 +11,9 @@
 | `faces.py` | 表情。違うのは `FACES` の値（目、まつ毛、眉、口、頬、記号）だけで、髪と服は素の絵と共通 |
 | `dress.py` | 正装（surface30）。姿勢も髪型も違うので、部位は `ato5.py` とは別に持つ。縦ロールと目の描き方は `ato5.py` のものを使う |
 | `futon.py` | 布団（surface40） |
-| `clock.py` | 置き時計ゅう（surface10）と、見開いた目（11）。画布は 468x640 |
+| `clock.py` | 置き時計ゅう（surface10）と、見開いた目（11）。画布は 468x896。上の 256 は、頭の飾りが飛び出す空間（y が負） |
+| `popup.py` / `popup.png` | 着せ替えの、置き時計ゅうの頭の飾り（鳩、国旗など）と、その見本 |
+| `collision.py` | 当たり判定の多角形を作り、`shell/master/surfaces.txt` の `collisionex` を書き換える |
 | `outfits.py` | 着せ替えのパジャマ（色、柄、ネタの衣装）。番号はシェルの着せ替えの番号と同じ |
 | `zzz.py` | 寝顔の頭の上に浮かぶ z（201〜203）。画布は 256x256 |
 | `trim.py` | 正装と布団の飾り。レース、フリル、真珠つきの宝石、リボンの布、撚り紐、房、刺繍、織り柄、キルトの縫い目 |
@@ -30,10 +32,12 @@ python devtools/svg/faces.py [番号...]  表情（番号を書かなければ�
 python devtools/svg/dress.py           正装（futon.py、clock.py も同じ。どれも --parts で部位の一覧）
 python devtools/svg/zzz.py             Zzz
 python devtools/svg/outfits.py         着せ替えの見本
+python devtools/svg/popup.py           頭の飾りの見本
+python devtools/svg/collision.py       当たり判定を作り直す（--show 出力.png で、絵に重ねて見る）
 python devtools/svg/build_shell.py [番号...]  シェルの画像（0、10、30、40、201、31〜36。書かなければ全部）
 ```
 
-Python 3 と `playwright`、`Pillow`、`numpy`、Chrome が要ります。SVG と PNG は生成物なので、直接直さず、スクリプトを直して描き直します。
+Python 3 と `playwright`、`Pillow`、`numpy`、Chrome が要ります（`collision.py` は `opencv-python` も）。SVG と PNG は生成物なので、直接直さず、スクリプトを直して描き直します。
 
 - **座標**: 924x1840 の画布で書きます。シェルの座標（231x460）の 4 倍です。`P('x,y x,y ...')` が点の並びで、`c` を付けた点は角になります。
 - **部位を外す・差し替える**: `draw(hide=['cap'])` で外し、`draw(swap={'cap': 関数})` で別の描き方に差し替えます。部位は、ほかの部位に隠れる所まで描いてあるので、帽子、時計、枕、縦ロール、後ろ髪などは、1 つ外しても穴があきません（縦ロールの下には、まっすぐな横髪があります）。前髪の影は、前髪の形から自動で描かれます。
@@ -56,8 +60,8 @@ Python 3 と `playwright`、`Pillow`、`numpy`、Chrome が要ります。SVG �
 
 1. `ato5.py` や `faces.py`（正装なら `dress.py` など）で、絵を描き直して見る。
 2. `build_shell.py <番号>` で、直した絵を書き出す。
-3. ukagaka-developer の `check-shell.ps1` と `dump-surface.ps1`（`-Compare HEAD`、`-Animation`、`-Bind '明暗,ダーク'`）で確かめる。
-4. 立ち絵を使う素材を作り直す: `make-icon.ps1`、`make-menu.ps1`、`make-thumbnail.ps1`、`make-site-images.py`（下の表）。`.ukagaka/icon.png` は `ghost/master/icon/awake.png`、`.ukagaka/preview/sakura.png` は `flatten-surface.py 0` の出力、`kero.png` は `surface10.png` の複製に入れ替える（正装と布団は、素材に使っていない）。
+3. 形や部位が変わったら、`collision.py` で当たり判定を作り直す。ukagaka-developer の `check-shell.ps1` と `dump-surface.ps1`（`-Compare HEAD`、`-Animation`、`-Bind '明暗,ダーク'`）で確かめる。
+4. 立ち絵を使う素材を作り直す: `make-icon.ps1`、`make-menu.ps1`、`make-thumbnail.ps1`、`make-site-images.py`（下の表）。`.ukagaka/icon.png` は `ghost/master/icon/awake.png`、`.ukagaka/preview/sakura.png` は `flatten-surface.py 0` の出力、`kero.png` は `flatten-surface.py 10` の出力に入れ替える（正装と布団は、素材に使っていない）。
 
 ## 表情を足すとき
 
@@ -70,7 +74,7 @@ Python 3 と `playwright`、`Pillow`、`numpy`、Chrome が要ります。SVG �
 | スクリプト | 作るもの | 日本語の文字 |
 |---|---|---|
 | `devtools/balloon/make-balloon.ps1` | 同梱バルーン `ato5fun/`（画像すべてと、`devtools/balloon/text/` のテキストのコピー） | `devtools/balloon/text/` |
-| `devtools/dark/make-dark-layer.ps1` | `shell/master/surface900.png`（\0、231x460）と `surface901.png`（\1、117x160）。ダークモードの立ち絵を暗くする、黒で半透明の層（`-Alpha` で濃さ、`-Red` `-Green` `-Blue` で色） | なし |
+| `devtools/dark/make-dark-layer.ps1` | `shell/master/surface900.png`（\0、231x460）と `surface901.png`（\1、117x224）。ダークモードの立ち絵を暗くする、黒で半透明の層（`-Alpha` で濃さ、`-Red` `-Green` `-Blue` で色） | なし |
 | `devtools/menu/make-menu.ps1` | `ghost/master/menu/menu_*.png`（\0 用）と `menu_clock_*.png`（\1 用）、SSP のダークモード用の `menu_dark_*.png` と `menu_clock_dark_*.png` | なし |
 | `devtools/thumbnail/make-thumbnail.ps1` | ルートの `thumbnail.png`（560x315） | `devtools/thumbnail/text.txt` |
 | `devtools/site/make-site-images.py`（Python） | 紹介サイト `site/img/` の画像（立ち絵、表情の切り抜き、favicon、OGP `ogp.png` 1200x630）。`thumbnail.png` と同じ夜空の絵柄 | OGP の文字だけスクリプトの中 |

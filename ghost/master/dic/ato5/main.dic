@@ -29,7 +29,7 @@
 //   nap.dic    二度寝、寝言、転がる動き、窓とのぶつかり、カーソルから逃げる
 //   mouse.dic  右クリックメニュー、ダブルクリック、ホイール、ドラッグ、キー入力
 //   talk.dic   時報、ランダムトーク、令嬢の顔、5分後の返事、ほかのゴースト、パソコンの様子、更新、Windows Update
-//   dress.dic  着せ替え (パジャマとナイトキャップ) の反応、頼まれた着替え
+//   dress.dic  着せ替え (パジャマとナイトキャップ、置き時計ゅうの頭の飾り) の反応、頼まれた着替え
 
 // ネットワーク更新の取得先 (SHIORI resource "homeurl"。yaya-dic は On_<ID> を呼ぶ。descript.txt の homeurl とそろえる)
 On_homeurl
@@ -177,6 +177,9 @@ ATO5_REC_INIT
 	if GETTYPE(ato5_cap_off) != 1 {
 		ato5_cap_off = 0	// 1 なら、ナイトキャップを外している
 		ato5_pajama = ""	// 着ているパジャマの名前 (空 = 着せ替えのないシェル)
+	}
+	if GETTYPE(ato5_popup) != 3 {
+		ato5_popup = ""	// 置き時計ゅうの頭の飾りの名前 (空 = 着せ替えのないシェル)
 	}
 	// Windows Update の履歴 (OnOSUpdateInfo。起動直後の NOTIFY が ATO5_BOOT より先に来ることがあるので、ここでは型だけ整える)
 	if GETTYPE(ato5_os_n) != 1 {

@@ -617,6 +617,9 @@ OnAto5BounceBump
 		_b = SPLIT(reference[1], ",")
 		_flip = 0
 		if ARRAYSIZE(_a) >= 4 && ARRAYSIZE(_b) >= 4 {
+			// 置き時計ゅうの窓は、高さ 224 のうち上の 64 が、頭の飾りのための空間なので、本体の上端から数える
+			// (shell/master の surface10。画面の拡大率で窓も大きくなるので、比で計算する)
+			_b[1] = TOINT(_b[1]) + (TOINT(_b[3]) - TOINT(_b[1])) * 64 / 224
 			// 重なりの幅と高さ
 			_ox = TOINT(_a[2])
 			if TOINT(_b[2]) < _ox {

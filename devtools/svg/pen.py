@@ -237,10 +237,11 @@ def ellipse(cx, cy, rx, ry, deg=0):
     return r
 
 
-def svg(size=(W, H)):
+def svg(size=(W, H), top=0):
+    """top は、y = 0 より上に空ける高さ。"""
     w, h = size
     return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
-            f'width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+            f'width="{w}" height="{h}" viewBox="0 {-top} {w} {h}">'
             f'<defs>{"".join(defs)}</defs>\n' + '\n'.join(out) + '\n</svg>\n')
 
 

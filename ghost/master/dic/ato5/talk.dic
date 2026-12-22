@@ -130,6 +130,9 @@ OnSecondChange
 				if RAND(4) == 0 {
 					_s = ATO5_WEAR_TALK
 				}
+				elseif RAND(6) == 0 {
+					_s = ATO5_POPUP_TALK
+				}
 				if _s == "" {
 					_s = ATO5_TALK
 				}
@@ -273,7 +276,7 @@ OnHourTimeSignal
 		ato5_snooze_at = ATO5_NOW() + ATO5_UNIT()
 		void ATO5_DEBT_ADD("snooze", ATO5_UNIT())
 		// 置き時計ゅうは正時ちょうどに知らせる。お嬢はそれでも5分遅れで知らせ直す
-		_s = "\0\s[20]\1\s[10]ピ。%(ATO5_CLOCK_NOW)デス。\w9\0……ふあ。\w9もう%(_h)時ですの？\w9\n\s[0]では、あと5分したらお知らせしますわ。\w9\1\n\n\s[11]……今、私ガ言ウタヤロ。\e"
+		_s = "\0\s[20]\1\s[10]ピ。%(ATO5_CLOCK_NOW)デス。%(ATO5_POPUP_COO)\w9\0……ふあ。\w9もう%(_h)時ですの？\w9\n\s[0]では、あと5分したらお知らせしますわ。\w9\1\n\n\s[11]……今、私ガ言ウタヤロ。\e"
 	}
 	_s
 }
@@ -342,7 +345,12 @@ OnCommunicate
 	if reference[0] == "user" {
 		_text = ATO5_SAFE(reference[1], 30)
 		_want = ATO5_WEAR_WANT(TOSTR(reference[1]))
-		if _want != "" {
+		_wantpop = ATO5_POPUP_WANT(TOSTR(reference[1]))
+		if _wantpop != "" {
+			// 置き時計ゅうの頭の飾りの頼み。こちらは、すぐ替わる
+			_s = ATO5_POPUP_ASKED(_wantpop)
+		}
+		elseif _want != "" {
 			// 「囚人服を着て」など、着せ替えの頼み
 			_s = ATO5_WEAR_ASKED(_want)
 		}

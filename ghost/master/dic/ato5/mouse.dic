@@ -112,7 +112,7 @@ OnMouseDoubleClick
 	}
 	elseif TOINT(reference[3]) == 1 {
 		// 相方の置き時計ゅう。眠りも終了も延ばさず、時刻か残り時間を正確に答える
-		if reference[4] == "Knob" {
+		if reference[4] == "Knob" && (ato5_popup == "" || ato5_popup == "丸い飾り") {
 			ato5_knob_n += 1
 		}
 		if ato5_close_until > 0 {
@@ -143,7 +143,11 @@ OnMouseDoubleClick
 		}
 		if _s == "" {
 			if reference[4] == "Knob" {
-				_s = ATO5_CLOCK_KNOB_COUNT(ato5_knob_n)
+				// 丸い飾りでないとき (鳩など) は、もう一度飛び出す
+				_s = ATO5_POPUP_POKE
+				if _s == "" {
+					_s = ATO5_CLOCK_KNOB_COUNT(ato5_knob_n)
+				}
 				if _s == "" {
 					_s = ATO5_CLOCK_KNOB
 				}
@@ -678,7 +682,10 @@ ATO5_CLOCK_NAPPING_AT
 {
 	_s = ""
 	if RAND(2) == 0 {
-		if _argv[0] == "Knob" {
+		if _argv[0] == "Knob" && ato5_popup != "" && ato5_popup != "丸い飾り" {
+			_s = ATO5_POPUP_QUIET
+		}
+		elseif _argv[0] == "Knob" {
 			_s = ATO5_CLOCK_NAP_KNOB(_argv[1], _argv[2])
 		}
 		elseif _argv[0] == "Dial" {

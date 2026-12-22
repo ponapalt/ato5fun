@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Draws the two dark layers of the shell: shell/master/surface900.png (\0, 231x460) and surface901.png (\1, 117x160).
+    Draws the two dark layers of the shell: shell/master/surface900.png (\0, 231x460) and surface901.png (\1, 117x224).
 .DESCRIPTION
     Each file is one flat color with one alpha, as big as the surfaces it goes over. surfaces.txt lays it on every
     surface with the dressing-up part "dark" (animation 999, method blend-multiply-fast), so the whole standing
@@ -32,10 +32,10 @@ $root = (Resolve-Path (Join-Path $here '..\..')).Path
 if (-not $OutDir) { $OutDir = Join-Path $root 'shell\master' }
 $OutDir = (Resolve-Path $OutDir).Path
 
-# surface number -> size (the surfaces of \0 are 231x460, those of \1 are 117x160)
+# surface number -> size (the surfaces of \0 are 231x460, those of \1 are 117x224)
 $Sizes = @(
     @{ Id = 900; W = 231; H = 460 },
-    @{ Id = 901; W = 117; H = 160 }
+    @{ Id = 901; W = 117; H = 224 }
 )
 
 foreach ($s in $Sizes) {
