@@ -151,12 +151,84 @@ surface.append21
 	animation1.pattern3,overlay,-1,1800,0,0
 }
 
+// 着せ替え (descript.txt の bindgroup)。surface0 と表情は、水色のパジャマを着て、ナイトキャップはかぶっていない絵。
+// 部品は devtools/svg/build_shell.py が作る。どれも左上は surface0 の左上で、右と下の透明な部分は切り落としてある。
+// 20: ナイトキャップ (既定で着ける)。寝ぐせのはねた頭頂を覆う。
+// 30-36: パジャマ (どれか 1 つ)。surface0 と違う画素だけを上書きする。30 (水色) は surface0 のままなので、透明な 1 ドットを重ねる。
+// 正装 (30 番のサーフェス) と布団 (40) には、着せ替えはない
+surface1020
+{
+	element0,overlay,cap.png,0,0
+}
+
+surface1030
+{
+	element0,overlay,pajama30.png,0,0
+}
+
+surface1031
+{
+	element0,overlay,pajama31.png,0,0
+}
+
+surface1032
+{
+	element0,overlay,pajama32.png,0,0
+}
+
+surface1033
+{
+	element0,overlay,pajama33.png,0,0
+}
+
+surface1034
+{
+	element0,overlay,pajama34.png,0,0
+}
+
+surface1035
+{
+	element0,overlay,pajama35.png,0,0
+}
+
+surface1036
+{
+	element0,overlay,pajama36.png,0,0
+}
+
+surface.append0-9,20-25
+{
+	animation20.interval,bind
+	animation20.pattern0,add,1020,0,0,0
+
+	animation30.interval,bind
+	animation30.pattern0,add,1030,0,0,0
+
+	animation31.interval,bind
+	animation31.pattern0,add,1031,0,0,0
+
+	animation32.interval,bind
+	animation32.pattern0,add,1032,0,0,0
+
+	animation33.interval,bind
+	animation33.pattern0,add,1033,0,0,0
+
+	animation34.interval,bind
+	animation34.pattern0,add,1034,0,0,0
+
+	animation35.interval,bind
+	animation35.pattern0,add,1035,0,0,0
+
+	animation36.interval,bind
+	animation36.pattern0,add,1036,0,0,0
+}
+
 // ダークモード: 立ち絵全体を暗くする着せ替え (アニメーション ID 999。descript.txt の bindgroup999 「明暗,ダーク」)。
 // 真っ黒で半透明の層 (surface900 = \0 の 231x460、surface901 = \1 の 117x160。devtools/dark/make-dark-layer.ps1 が作る) を、
 // blend-multiply-fast (外形は変えず、不透明なところだけ乗算) で重ねる。
 // 瞬き (101)、口 (102)、Zzz (201-203) の部品には、定義しない。本体の着せ替えが、あとから重なる部品の上まで覆うので、
 // 部品にも定義すると二重に暗くなる (SSP の描画で確かめた。部品の中だけ 0.68 × 0.68 になり、四角い染みに見える)。
-// 着せ替えメニューは descript.txt で隠し、辞書が \![bind,明暗,ダーク,1/0] で切り替える (ATO5_DARK_APPLY)
+// 着せ替えメニューには出さず (descript.txt の menuitem に書かない)、辞書が \![bind,明暗,ダーク,1/0] で切り替える (ATO5_DARK_APPLY)
 // surface.append は、すでにある定義にしか付かないので、surface10,11 の定義の後ろにある \1 側の定義 (下) とは分けてある
 surface.append0-9,20-25,30,40
 {

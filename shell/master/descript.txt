@@ -11,10 +11,32 @@ sakura.seriko.alignmenttodesktop,free
 kero.seriko.alignmenttodesktop,free
 seriko.use_self_alpha,1
 
-// ダークモードの着せ替え (surfaces.txt の animation999)。メニューには出さず、辞書が \![bind,明暗,ダーク,1/0] で切り替える
+// 着せ替え。番号は surfaces.txt の animation の番号
+sakura.bindgroup20.name,帽子,ナイトキャップ
+sakura.bindgroup20.default,1
+sakura.bindgroup30.name,パジャマ,水色
+sakura.bindgroup30.default,1
+sakura.bindgroup31.name,パジャマ,桃色の水玉
+sakura.bindgroup32.name,パジャマ,若草のストライプ
+sakura.bindgroup33.name,パジャマ,チェック
+sakura.bindgroup34.name,パジャマ,夜空
+sakura.bindgroup35.name,パジャマ,囚人服
+sakura.bindgroup36.name,パジャマ,スーツ柄
+sakura.bindoption0.group,パジャマ,mustselect
+sakura.menuitem0,20
+sakura.menuitem1,-
+sakura.menuitem2,30
+sakura.menuitem3,31
+sakura.menuitem4,32
+sakura.menuitem5,33
+sakura.menuitem6,34
+sakura.menuitem7,-
+sakura.menuitem8,35
+sakura.menuitem9,36
+
+// ダークモードの着せ替え (surfaces.txt の animation999)。メニューには出さず (menuitem に書かない)、辞書が \![bind,明暗,ダーク,1/0] で切り替える
 sakura.bindgroup999.name,明暗,ダーク
 sakura.bindgroup999.default,0
 kero.bindgroup999.name,明暗,ダーク
 kero.bindgroup999.default,0
-sakura.menu,hidden
 kero.menu,hidden

@@ -4,7 +4,8 @@ The faces of \\0 (surface1-9, 20-25) and surface11 of \\1 are not whole images i
 definitions in surfaces.txt lay a face part (face<N>.png) over surface0 / surface10 with element.
 The tools that draw icons, menus and the thumbnail from a surface call this script to get the whole
 picture. Only the overlay method is supported (it is the only one the shell uses). A surface without
-element lines is surface<N>.png itself.
+element lines is surface<N>.png itself. The dressing-up parts that are on by default (sakura.bindgroup*.default,1
+in descript.txt: the nightcap) are laid on top, because surface0.png has no cap; --bare leaves them out.
 
 Usage (from the ghost root):
   python devtools/flatten-surface.py 21 <out.png>
@@ -36,12 +37,12 @@ def surface_ids(spec):
     return ids
 
 
-def elements(shell, n):
-    """The element lines of surface n, in element id order: [(id, method, file, x, y)]."""
+def body(shell, n):
+    """The lines written in the definitions of surface n."""
     path = os.path.join(shell, 'surfaces.txt')
     with open(path, encoding='utf-8-sig') as f:
         lines = [ln.strip() for ln in f]
-    found = {}
+    found = []
     header = None
     inside = False
     for ln in lines:
@@ -58,13 +59,40 @@ def elements(shell, n):
             header = ln
             continue
         if header and header.startswith('surface') and n in surface_ids(header):
-            m = re.match(r'element(\d+),([^,]+),([^,]+),(-?\d+),(-?\d+)', ln)
-            if m:
-                found[int(m.group(1))] = (m.group(2), m.group(3), int(m.group(4)), int(m.group(5)))
+            found.append(ln)
+    return found
+
+
+def elements(shell, n):
+    """The element lines of surface n, in element id order: [(id, method, file, x, y)]."""
+    found = {}
+    for ln in body(shell, n):
+        m = re.match(r'element(\d+),([^,]+),([^,]+),(-?\d+),(-?\d+)', ln)
+        if m:
+            found[int(m.group(1))] = (m.group(2), m.group(3), int(m.group(4)), int(m.group(5)))
     return [(i,) + found[i] for i in sorted(found)]
 
 
-def flatten(shell, n):
+def default_parts(shell, n):
+    """The surfaces that the dressing-up parts on by default lay over surface n: [(surface, x, y)]."""
+    with open(os.path.join(shell, 'descript.txt'), encoding='utf-8-sig') as f:
+        on = {int(i) for i in re.findall(r'^sakura\.bindgroup(\d+)\.default,1\s*$', f.read(), re.M)}
+    found = []
+    for ln in body(shell, n):
+        m = re.match(r'animation(\d+)\.pattern(\d+),(?:add|overlay|bind),(\d+),-?\d+,(-?\d+),(-?\d+)', ln)
+        if m and int(m.group(1)) in on:
+            found.append(tuple(map(int, m.groups())))
+    return [p[2:] for p in sorted(found)]
+
+
+def flatten(shell, n, dressed=True):
+    canvas = compose(shell, n)
+    for part, x, y in default_parts(shell, n) if dressed else ():
+        canvas.alpha_composite(compose(shell, part), (x, y))
+    return canvas
+
+
+def compose(shell, n):
     els = elements(shell, n)
     if not els:
         return Image.open(os.path.join(shell, f'surface{n}.png')).convert('RGBA')
@@ -84,8 +112,9 @@ def main():
     ap.add_argument('surface', type=int)
     ap.add_argument('out')
     ap.add_argument('--shell', default=os.path.join(ROOT, 'shell', 'master'))
+    ap.add_argument('--bare', action='store_true', help='without the dressing-up parts')
     a = ap.parse_args()
-    flatten(a.shell, a.surface).save(a.out)
+    flatten(a.shell, a.surface, not a.bare).save(a.out)
 
 
 if __name__ == '__main__':

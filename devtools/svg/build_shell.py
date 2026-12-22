@@ -1,9 +1,11 @@
 """SVG の立ち絵から、シェルの画像（shell/master/）を作る。
 
-python devtools/svg/build_shell.py [番号...]    番号は 0（表情、瞬き、口パクも）、10（11 も）、30、40、201（202 と 203 も）。書かなければ全部
+python devtools/svg/build_shell.py [番号...]    番号は 0（表情、瞬き、口パク、ナイトキャップも）、10（11 も）、30、40、201（202 と 203 も）、31〜36（パジャマ。outfits.py の番号）。書かなければ全部
 
 作るもの:
-  surface0.png        素の立ち絵（231x460）
+  surface0.png        素の立ち絵（231x460）。ナイトキャップはかぶっていない
+  cap.png             着せ替えのナイトキャップ（既定で着ける）。surface0 と表情の上に重ねる
+  pajama<N>.png       着せ替えのパジャマ（outfits.py の 31 から）。素の絵は水色を着ているので、違う画素だけ
   face<N>.png         表情の部品。surface0 と違う画素だけ。左上は surface0 の左上（surfaces.txt の element で 0,0 に重ねる）
   surface101.png      瞬き（目だけ）。surface0 の BLINK の位置に重ねる
   surface102.png      口パク（口だけ）。surface0 の TALK の位置に重ねる
@@ -28,6 +30,7 @@ import clock
 import dress
 import faces
 import futon
+import outfits
 import zzz
 from pen import render
 
@@ -65,6 +68,42 @@ def part(n, base, img, face=FACE):
     return np.where(d[..., None], img, 0).astype(np.uint8)
 
 
+def over(base, top):
+    """base に top を重ねた絵（SSP の overlay と同じ）。"""
+    b, t = base.astype(float), top.astype(float)
+    ta, ba = t[..., 3:] / 255, b[..., 3:] / 255
+    a = ta + ba * (1 - ta)
+    c = (t[..., :3] * ta + b[..., :3] * ba * (1 - ta)) / np.maximum(a, 1e-6)
+    return np.concatenate([c, a * 255], 2)
+
+
+def gap(a, b):
+    """2 枚の絵の、見た目の差のいちばん大きい所（アルファを掛けた値。0〜255）。"""
+    f = lambda z: np.concatenate([z[..., :3] * (z[..., 3:] / 255.), z[..., 3:]], 2)
+    return np.abs(f(a.astype(float)) - f(b.astype(float))).max()
+
+
+def wear(n, base, img):
+    """base に重ねると img になる、着せ替えの部品。外へ広がる縁は、下の絵の分を差し引いた濃さにする。"""
+    b, t = base.astype(float), img.astype(float)
+    d = np.abs(b - t).max(2) > NOISE
+    ba, ta = b[..., 3:] / 255, t[..., 3:] / 255
+    a = np.where(ba < 1, (ta - ba) / np.maximum(1 - ba, 1e-6), 1).clip(0, 1)
+    c = (t[..., :3] * ta - b[..., :3] * ba * (1 - a)) / np.maximum(a, 1e-6)
+    p = np.rint(np.concatenate([c, a * 255], 2)).clip(0, 255).astype(np.uint8)
+    p[~d | (p[..., 3] == 0)] = 0
+    g = gap(over(base, p), img)
+    if g > JITTER:
+        raise SystemExit(f'{n}: 重ねても同じ絵にならない（差 {g:.0f}）。素の絵より小さい所がある')
+    return p
+
+
+def trim(p):
+    """右と下の透明な所を切り落とす。"""
+    _, _, x1, y1 = Image.fromarray(p).getchannel('A').getbbox()
+    return p[:y1, :x1]
+
+
 def save(a, name):
     b = io.BytesIO()
     Image.fromarray(a).save(b, 'PNG', optimize=True)
@@ -81,9 +120,10 @@ def shots(jobs, **k):
 
 
 def girl():
-    """素の立ち絵、表情、瞬き、口パク。"""
+    """素の立ち絵、表情、瞬き、口パク、ナイトキャップ。"""
     ns = [*faces.FACES, *faces.PARTS]
-    img = shots({n: ato5.draw(swap=faces.swaps(n)) for n in ns})
+    img = shots({n: ato5.draw(hide=['cap'], swap=faces.swaps(n)) for n in ns})
+    capped = shots({n: ato5.draw(swap=faces.swaps(n)) for n in ns})
     base = img[0]
     files = {'surface0.png': base}
     for n in ns[1:]:
@@ -96,7 +136,22 @@ def girl():
             files[f'surface{n}.png'] = p[oy:y1, ox:x1]
         else:
             files[f'face{n}.png'] = p[:y1, :x1]
+    cap = wear('cap', base, capped[0])
+    for n in ns:  # 帽子は、どの表情に重ねても合う
+        g = gap(over(img[n], cap), capped[n])
+        if g > JITTER:
+            raise SystemExit(f'cap: 表情 {n} に重ねると合わない（差 {g:.0f}）')
+    files['cap.png'] = trim(cap)
     return files
+
+
+def pajama(n):
+    """パジャマ。表情で変わる範囲と、ナイトキャップには掛からない。"""
+    img = shots({0: ato5.draw(hide=['cap']), 1: outfits.draw(n, hide=['cap'])})
+    p = wear(n, img[0], img[1])
+    if p[:FACE[3] - 4, :, 3].any():
+        raise SystemExit(f'{n}: 顔の高さまで違いがある')
+    return {f'pajama{n}.png': trim(p)}
 
 
 def clocks():
@@ -118,6 +173,7 @@ TARGETS = {
     30: lambda: whole({30: dress.draw()}),
     40: lambda: whole({40: futon.draw()}),
     201: lambda: whole({n: zzz.draw(n) for n in (201, 202, 203)}, size=zzz.SIZE),
+    **{n: (lambda n=n: pajama(n)) for n in outfits.OUTFITS if n != 30},
 }
 
 

@@ -12,10 +12,12 @@
 | `dress.py` | 正装（surface30）。姿勢も髪型も違うので、部位は `ato5.py` とは別に持つ。縦ロールと目の描き方は `ato5.py` のものを使う |
 | `futon.py` | 布団（surface40） |
 | `clock.py` | 置き時計ゅう（surface10）と、見開いた目（11）。画布は 468x640 |
+| `outfits.py` | 着せ替えのパジャマ（色、柄、ネタの衣装）。番号はシェルの着せ替えの番号と同じ |
 | `zzz.py` | 寝顔の頭の上に浮かぶ z（201〜203）。画布は 256x256 |
 | `trim.py` | 正装と布団の飾り。レース、フリル、真珠つきの宝石、リボンの布、撚り紐、房、刺繍、織り柄、キルトの縫い目 |
 | `build_shell.py` | SVG の絵を 1/4 に縮めて、`shell/master/` の画像を書き出す（900 と 901 以外） |
 | `ato5.svg` / `ato5.png` | 素の立ち絵（924x1840。シェルの 4 倍） |
+| `outfits.png` | 着せ替えの見本。右下は、ナイトキャップを外した姿 |
 | `parts.png` | 部位の一覧（名前と id） |
 | `dress` / `futon` / `clock` / `clock11` / `zzz` の `.svg` と `.png` | それぞれの絵（シェルの 4 倍） |
 | `dress-parts.png` / `futon-parts.png` / `clock-parts.png` | それぞれの部位の一覧 |
@@ -27,7 +29,8 @@ python devtools/svg/ato5.py --parts    部位の一覧
 python devtools/svg/faces.py [番号...]  表情（番号を書かなければ全部）
 python devtools/svg/dress.py           正装（futon.py、clock.py も同じ。どれも --parts で部位の一覧）
 python devtools/svg/zzz.py             Zzz
-python devtools/svg/build_shell.py [番号...]  シェルの画像（0、10、30、40、201。書かなければ全部）
+python devtools/svg/outfits.py         着せ替えの見本
+python devtools/svg/build_shell.py [番号...]  シェルの画像（0、10、30、40、201、31〜36。書かなければ全部）
 ```
 
 Python 3 と `playwright`、`Pillow`、`numpy`、Chrome が要ります。SVG と PNG は生成物なので、直接直さず、スクリプトを直して描き直します。
@@ -39,9 +42,13 @@ Python 3 と `playwright`、`Pillow`、`numpy`、Chrome が要ります。SVG �
 - **ほかの絵も同じ使い方です**: `dress.draw(hide=['tiara'])`、`futon.draw(palette=dict(quilt='#2F5A8B'))`、`clock.draw(swap={'eyes': clock.eyes_wide})`。正装の手は手袋（`gloves`）と一緒に描いてあり、素手はありません。
 - **描画の揺らぎ**: Chrome の描画は、同じ SVG でもごくまれに数画素だけ変わります。直していない絵まで変わらないよう、`build_shell.py` には直した絵の番号を付けます。
 - **布団の場所**: 辞書の `ATO5_FUTON_PART`（`dic/ato5/boot.dic`）が、帽子、枕、リボン、裾を座標で分けています。位置を動かしたら、そちらも見直します。
+- **パジャマを足す**: `outfits.py` の `OUTFITS` に番号（37 以降）を足し、`surfaces.txt`（`surface1037` と `animation37`）、`descript.txt`（`bindgroup37` と `menuitem`）、`surfacetable.txt`、`GHOST.md` にも足します。柄（`weave`）は、布の面（`fabric`）ごとに、影としわの下へ敷かれます。素の絵の上に重ねるので、素の絵より小さい輪郭にはできません。上着やズボンの絵（`ato5.py`）を直したら、パジャマも全部書き出し直します。
+- **帽子の下の髪**: `crown-top` は、ナイトキャップを外したときだけ見える髪です。帽子の輪郭からはみ出さないように描きます。
 - **表情と組み合わせる**: `draw(hide=['cap'], swap=faces.swaps(21))`。表情を足すときは、`FACES` に番号を足します。
 - **目の形を直すとき**: まぶたの線（`LASHES`、`FACES` の `lashes`）を直すと、まつ毛、白目の上の縁、目尻の回り込みが一緒に動きます。`EYES`（`eyes`）に書くのは、下の縁、瞳、光だけです。
 - **見栄えを体の構造より優先する**: まつ毛と眉は、前髪より手前に描き、顔の輪郭からはみ出させてかまいません。
+
+シェルの `surface0.png` は、ナイトキャップをかぶっていません（帽子は、既定で着ける着せ替え `cap.png`）。`flatten-surface.py` は、既定の着せ替えも重ねた絵を出します（`--bare` で重ねない）。
 
 シェルの表情は、surface0 に顔の部品 `face<N>.png`（surface0 と違う画素だけ。左上は surface0 の左上）を、`surfaces.txt` の `element` で重ねたものです。1 枚の絵で見たいときは `python devtools/flatten-surface.py <番号> <出力.png>` を使います（アイコン、メニュー、サムネイルの道具も使います）。置き時計ゅうの 11（刮目）も、surface10 に `face11.png` を重ねたものです。
 
@@ -50,7 +57,7 @@ Python 3 と `playwright`、`Pillow`、`numpy`、Chrome が要ります。SVG �
 1. `ato5.py` や `faces.py`（正装なら `dress.py` など）で、絵を描き直して見る。
 2. `build_shell.py <番号>` で、直した絵を書き出す。
 3. ukagaka-developer の `check-shell.ps1` と `dump-surface.ps1`（`-Compare HEAD`、`-Animation`、`-Bind '明暗,ダーク'`）で確かめる。
-4. 立ち絵を使う素材を作り直す: `make-icon.ps1`、`make-menu.ps1`、`make-thumbnail.ps1`、`make-site-images.py`（下の表）。`.ukagaka/icon.png` は `ghost/master/icon/awake.png`、`.ukagaka/preview/sakura.png` は `surface0.png`、`kero.png` は `surface10.png` の複製に入れ替える（正装と布団は、素材に使っていない）。
+4. 立ち絵を使う素材を作り直す: `make-icon.ps1`、`make-menu.ps1`、`make-thumbnail.ps1`、`make-site-images.py`（下の表）。`.ukagaka/icon.png` は `ghost/master/icon/awake.png`、`.ukagaka/preview/sakura.png` は `flatten-surface.py 0` の出力、`kero.png` は `surface10.png` の複製に入れ替える（正装と布団は、素材に使っていない）。
 
 ## 表情を足すとき
 

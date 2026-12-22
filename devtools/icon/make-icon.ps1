@@ -42,8 +42,11 @@ function Invoke-Image([string[]]$ImageArgs) {
 	if ($LASTEXITCODE -ne 0) { throw "image.ps1 failed: $($ImageArgs -join ' ')" }
 }
 
-# awake (still)
-Invoke-Image @('edit', 'shell/master/surface0.png', '-Out', (Join-Path $out 'awake.png'), $crop, $size)
+# awake (still). surface0.png has no nightcap (it is a dressing-up part), so flatten it first
+$s0 = Join-Path $work 'surface0.png'
+& python (Join-Path $root 'devtools\flatten-surface.py') 0 $s0
+if ($LASTEXITCODE -ne 0) { throw 'flatten-surface.py failed (it needs Python 3 with Pillow)' }
+Invoke-Image @('edit', $s0, '-Out', (Join-Path $out 'awake.png'), $crop, $size)
 
 # nap (frames: no z, z, zZ, zZz)
 $frames = @()
