@@ -212,10 +212,21 @@ OnMouseDoubleClick
 				_s = ATO5_POKE_FACE
 			}
 			when "Bust" {
-				_s = ATO5_POKE_BUST
+				// いつもと違うパジャマなら、半分くらいはその話
+				if RAND(2) == 0 {
+					_s = ATO5_WEAR_POKE_BUST
+				}
+				if _s == "" {
+					_s = ATO5_POKE_BUST
+				}
 			}
 			when "Head" {
-				_s = ATO5_POKE_HEAD
+				if ato5_cap_off == 1 {
+					_s = ATO5_POKE_HEAD_BARE
+				}
+				else {
+					_s = ATO5_POKE_HEAD
+				}
 			}
 			when "Pillow" {
 				_s = ATO5_POKE_PILLOW
@@ -276,7 +287,12 @@ ATO5_POKE_NAP_AT
 				_s = ATO5_POKE_NAP_BUST
 			}
 			when "Head" {
-				_s = ATO5_POKE_NAP_HEAD
+				if ato5_cap_off == 1 {
+					_s = ATO5_POKE_NAP_BARE
+				}
+				else {
+					_s = ATO5_POKE_NAP_HEAD
+				}
 			}
 			when "Pillow" {
 				_s = ATO5_POKE_NAP_PILLOW
@@ -421,7 +437,12 @@ OnMouseMove
 		ato5_pet_t = _now
 		ato5_pet++
 		if ato5_pet == 25 {
-			_s = ATO5_PET_LINE
+			if ato5_cap_off == 1 {
+				_s = ATO5_PET_LINE_BARE
+			}
+			else {
+				_s = ATO5_PET_LINE
+			}
 		}
 		elseif ato5_pet >= 70 {
 			ato5_pet = 0

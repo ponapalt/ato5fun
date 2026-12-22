@@ -13,3 +13,4 @@ dic, dic/ato5/boot.dic
 dic, dic/ato5/nap.dic
 dic, dic/ato5/mouse.dic
 dic, dic/ato5/talk.dic
+dic, dic/ato5/dress.dic

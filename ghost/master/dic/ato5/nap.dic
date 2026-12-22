@@ -123,6 +123,9 @@ ATO5_NAP_TICK
 			if ato5_bounce_hits > 0 && RAND(2) == 0 {
 				_s += ATO5_BOUNCE_COUNT(ato5_bounce_hits)
 			}
+			elseif ato5_cap_off == 1 && RAND(3) == 0 {
+				_s += ATO5_CLOCK_NAP_BARE
+			}
 			else {
 				_s += ATO5_CLOCK_NAP_NOTE(ato5_nap_until - _now)
 			}

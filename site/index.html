@@ -560,6 +560,7 @@ footer { text-align: center; padding: 48px 16px 24px; font-size: 13px; color: va
       <li>SSP と、同梱の YAYA 6（<code>yaya.dll</code>）。帳簿は YAYA 6 の SQLite で付けています。</li>
       <li>タスクトレイのアイコンは、SSP 2.9.40 以降で表示されます（それより前では SSP の標準のアイコンになるだけで、ほかは変わりません）。</li>
       <li>ダークモード対応。SSP が夜の装いになると、立ち絵が着せ替えで約3割暗くなり、同梱のバルーンと右クリックメニューも夜の装いになります。日焼けではありません。寝室の電気を、SSP が消しただけです。暗くしても、お嬢は早く寝てくれません。夜でも、あと5分です。</li>
+      <li>着せ替え対応。右クリックメニューから、ナイトキャップの付け外しと、パジャマの色柄が選べます。どれに着替えても、起きたことにはなりません。</li>
     </ul>
   </section>
 
@@ -757,6 +758,16 @@ footer { text-align: center; padding: 48px 16px 24px; font-size: 13px; color: va
           </ul>
         </details>
 
+        <details class="g" id="netabare-dress">
+          <summary>着替えさせると（着せ替え）</summary>
+          <ul>
+            <li>右クリックメニューの着せ替えで、パジャマ7着（うち2着は、寝間着としてどうかと思うもの）と、ナイトキャップの付け外しが選べます。メニューからなら、すぐ着替えます。</li>
+            <li>着替えるたびに、ひとこと言います。寝ていても、布団の中でも、着替えはします。起きはしません。</li>
+            <li>いつもと違う格好の間は、ときどきその格好の話をします。つついたときの反応も変わります。</li>
+            <li>話しかけて「囚人服を着て」「帽子を取って」などと頼むこともできます。もちろん、着替えるのは5分後です。</li>
+          </ul>
+        </details>
+
         <details class="g">
           <summary>さわると</summary>
           <table>
@@ -782,6 +793,7 @@ footer { text-align: center; padding: 48px 16px 24px; font-size: 13px; color: va
               <tr><td>布団から出てこない起動</td><td>こもりません。こもっていれば出てきます</td></tr>
               <tr><td>5分後にご用件を伺う入力ボックス</td><td>開きません（聞き返すだけです）</td></tr>
               <tr><td>おしゃべりを頼まれたとき（<code>OnAITalk</code>）</td><td>待たせず、すぐ話します</td></tr>
+              <tr><td>話しかけて頼んだ着替え</td><td>待たせず、すぐ着替えます</td></tr>
               <tr><td>ファイルのドロップ</td><td>何も言わず、SSP に任せます（画像ビューアーなどが開きます）</td></tr>
               <tr><td>タスクトレイからの通知</td><td>出しません</td></tr>
               <tr><td>寝ぼけた文字送り</td><td>遅くなりません</td></tr>

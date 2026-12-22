@@ -23,12 +23,13 @@
 //            30=正装 (身支度のときだけ) 40=布団 (起動したのに出てこないときだけ)
 //            相方 \1 の置き時計ゅう: 10=素 11=刮目
 //
-// 辞書は dic/ato5/ の 5 つ (yaya.txt の dic で読む)。
+// 辞書は dic/ato5/ の 6 つ (yaya.txt の dic で読む)。
 //   main.dic   共通 (定数、ATO5_INIT、共通の道具)、記録帳 (ato5.db)、トレイのアイコンと通知
 //   boot.dic   起動、布団、切り替え、終了の引き延ばし、ふつうモード、消滅
 //   nap.dic    二度寝、寝言、転がる動き、窓とのぶつかり、カーソルから逃げる
 //   mouse.dic  右クリックメニュー、ダブルクリック、ホイール、ドラッグ、キー入力
 //   talk.dic   時報、ランダムトーク、令嬢の顔、5分後の返事、ほかのゴースト、パソコンの様子、更新、Windows Update
+//   dress.dic  着せ替え (パジャマとナイトキャップ) の反応、頼まれた着替え
 
 // ネットワーク更新の取得先 (SHIORI resource "homeurl"。yaya-dic は On_<ID> を呼ぶ。descript.txt の homeurl とそろえる)
 On_homeurl
@@ -98,6 +99,13 @@ ATO5_INIT
 	ato5_comm_text = ""
 	ato5_drop_at = 0
 	ato5_drop_name = ""
+	// 着せ替え (dress.dic)
+	ato5_wear_at = 0	// 頼まれた着替えをする時刻。0 = 予定なし
+	ato5_wear_what = ""	// その中身 (\![bind] の引数)
+	ato5_wear_new = ""	// 着たばかりのもの (OnDressupChanged が GET を待つ間だけ)
+	ato5_wear_new_t = 0
+	ato5_wear_n = 0	// 続けざまに着替えさせられた回数
+	ato5_wear_t = 0	// 最後に着替えた時刻
 	ato5_lock_at = 0
 	ato5_min_at = 0
 	ato5_suspend_at = 0
@@ -164,6 +172,11 @@ ATO5_REC_INIT
 	}
 	if GETTYPE(ato5_theme) != 1 {
 		ato5_theme = 0	// 吹き出しと右クリックメニューの明暗の設定 (0 = 自動 [SSP に合わせる]、1 = 明るい、2 = 暗い。OnAto5Theme。起動をまたいで残す)
+	}
+	// 着せ替えの状態 (OnNotifyDressupInfo。起動直後の NOTIFY が ATO5_BOOT より先に来ることがあるので、ここでは型だけ整える)
+	if GETTYPE(ato5_cap_off) != 1 {
+		ato5_cap_off = 0	// 1 なら、ナイトキャップを外している
+		ato5_pajama = ""	// 着ているパジャマの名前 (空 = 着せ替えのないシェル)
 	}
 	// Windows Update の履歴 (OnOSUpdateInfo。起動直後の NOTIFY が ATO5_BOOT より先に来ることがあるので、ここでは型だけ整える)
 	if GETTYPE(ato5_os_n) != 1 {
@@ -439,7 +452,7 @@ ATO5_DB
 	}
 }
 
-// 借金帳に付ける。_argv[0] は種類 (close / nap / futon / talk / reply / read / ask / cliff / snooze)、_argv[1] は秒
+// 借金帳に付ける。_argv[0] は種類 (close / nap / futon / talk / reply / read / ask / cliff / snooze / wear)、_argv[1] は秒
 ATO5_DEBT_ADD
 {
 	_sec = TOINT(_argv[1])

@@ -1,6 +1,6 @@
 // ato5fun talk.dic
 //
-// 時報、ランダムトーク、令嬢の顔、5分後の返事、ほかのゴースト、パソコンの様子、着せ替え・更新・インストール、Windows Update
+// 時報、ランダムトーク、令嬢の顔、5分後の返事、ほかのゴースト、パソコンの様子、明暗・更新・インストール、Windows Update
 
 //------------------------------------------------------------------------------
 // 時間
@@ -70,6 +70,11 @@ OnSecondChange
 			ato5_drop_at = 0
 			_s = ATO5_DROP_REPLY(ato5_drop_name)
 		}
+		elseif ato5_wear_at > 0 && _now >= ato5_wear_at {
+			// 頼まれた着替え。台詞は、\![bind] が起こす OnDressupChanged が話す
+			ato5_wear_at = 0
+			_s = "\0\![bind,%(ato5_wear_what)]\e"
+		}
 		elseif ato5_notify_at > 0 && _now >= ato5_notify_at {
 			// 何も知らせない通知 (1起動に ATO5_NOTIFY_MAX 回まで。最小化中は OnSecondChange が NOTIFY になって話せないので、出ない)
 			ato5_notify_at = 0
@@ -121,7 +126,13 @@ OnSecondChange
 				_s = ATO5_SECRET
 			}
 			else {
-				_s = ATO5_TALK
+				// いつもと違う格好のときは、ときどきその話をする
+				if RAND(4) == 0 {
+					_s = ATO5_WEAR_TALK
+				}
+				if _s == "" {
+					_s = ATO5_TALK
+				}
 			}
 		}
 	}
@@ -330,7 +341,12 @@ OnCommunicate
 	_s = ""
 	if reference[0] == "user" {
 		_text = ATO5_SAFE(reference[1], 30)
-		if _text == "" {
+		_want = ATO5_WEAR_WANT(TOSTR(reference[1]))
+		if _want != "" {
+			// 「囚人服を着て」など、着せ替えの頼み
+			_s = ATO5_WEAR_ASKED(_want)
+		}
+		elseif _text == "" {
 			_s = "\0\s[20]……何も書かれていませんわね。\w9\n\s[0]では、わたくしも5分ほど、黙っておりますわ。\e"
 		}
 		else {
@@ -431,7 +447,17 @@ OnOtherGhostBooted
 			_s = "\0\s[21]……むにゃ……%(_name)さん……？\w9\n\s[21]わたくしは……あと5分……zzz\e"
 		}
 		elseif ATO5_WHO(_name) == "claudia" {
-			_s = "\0\s[2]Claudia様！？\w9\n\s[9]……い、いま起きるところでしたのよ。\w9\n\s[20]あと5分したら、ですけれど。\w9\n\s[22]こ、このナイトキャップは、流行りですの！\e"
+			_x = "こ、このナイトキャップは、流行りですの！"
+			if ato5_pajama == "囚人服" {
+				_x = "こ、この白黒は、海辺の装いですの！"
+			}
+			elseif ato5_pajama == "スーツ柄" {
+				_x = "ご、ごらんのとおり、身支度は済んでいますわ！"
+			}
+			elseif ato5_cap_off == 1 {
+				_x = "こ、この髪のはねは、流行りですの！"
+			}
+			_s = "\0\s[2]Claudia様！？\w9\n\s[9]……い、いま起きるところでしたのよ。\w9\n\s[20]あと5分したら、ですけれど。\w9\n\s[22]%(_x)\e"
 		}
 		else {
 			_s = "\0\s[20]……ふあ。\w9%(_name)さんも、お目覚めですの？\w9\n\s[0]わたくしは、あと5分寝ていてよいことになっていますの。\e"
@@ -610,6 +636,9 @@ ATO5_SHIFT
 	if ato5_drop_at > 0 {
 		ato5_drop_at += _d
 	}
+	if ato5_wear_at > 0 {
+		ato5_wear_at += _d
+	}
 	if ato5_notify_at > 0 {
 		ato5_notify_at += _d
 	}
@@ -656,7 +685,7 @@ OnBatteryCritical
 }
 
 //------------------------------------------------------------------------------
-// 着せ替え、更新、インストール
+// 明暗、更新、インストール (パジャマと帽子の着せ替えは dress.dic)
 //------------------------------------------------------------------------------
 
 // 立ち絵と吹き出しのダークモード。どちらも、起動の初期と変わったときに届く状態を覚えるだけで、話さない
