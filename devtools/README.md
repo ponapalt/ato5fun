@@ -54,7 +54,7 @@ Python 3 と `playwright`、`Pillow`、`numpy`、Chrome が要ります（`colli
 
 シェルの `surface0.png` は、ナイトキャップをかぶっていません（帽子は、既定で着ける着せ替え `cap.png`）。`flatten-surface.py` は、既定の着せ替えも重ねた絵を出します（`--bare` で重ねない）。
 
-シェルの表情は、surface0 に顔の部品 `face<N>.png`（surface0 と違う画素だけ。左上は surface0 の左上）を、`surfaces.txt` の `element` で重ねたものです。1 枚の絵で見たいときは `python devtools/flatten-surface.py <番号> <出力.png>` を使います（アイコン、メニュー、サムネイルの道具も使います）。置き時計ゅうの 11（刮目）も、surface10 に `face11.png` を重ねたものです。
+シェルの表情は、surface0 に顔の部品 `face<N>.png`（surface0 と違う画素を 3px 膨張させて切り抜いたもの。アルファは 0 か 255 だけ。左上は surface0 の左上）を、`surfaces.txt` の `element` で重ねたものです。1 枚の絵で見たいときは `python devtools/flatten-surface.py <番号> <出力.png>` を使います（アイコン、メニュー、サムネイルの道具も使います）。置き時計ゅうの 11（刮目）も、surface10 に `face11.png` を重ねたものです。
 
 ## 立ち絵を直したら
 
@@ -101,7 +101,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File devtools/icon/make-icon.ps1
 
 あと5分ちゃんのシェルの表情（surface1〜9、20〜25）は、どれも **surface0 の顔の部分だけを画像生成 AI で描き直したもの** です。シェルに入っているのは、surface0 と、顔の部品 `shell/master/face<N>.png`（左上を surface0 の左上にそろえ、顔のまわり以外は透明。右と下の透明な部分は切り落としてある）だけで、`surfaces.txt` の `element` で SSP が重ねます。髪、帽子、体、時計、枕は surface0 そのものなので、surface0 の顔の外を直せば、全部の表情に効きます。新しい表情も、同じ方法で足せます。
 
-表情を 1 枚の絵として見たいとき（アイコン、メニュー、サムネイルを作る道具も、これを使います）は、`python devtools/flatten-surface.py <番号> <出力.png>` で、`surfaces.txt` の `element` どおりに重ねた画像を作れます。置き時計ゅうの 11（刮目）も、surface10 に目の部品 `face11.png` を重ねたものです（10 と違う画素をそのまま切り出したもの。生成元はありません）。
+表情を 1 枚の絵として見たいとき（アイコン、メニュー、サムネイルを作る道具も、これを使います）は、`python devtools/flatten-surface.py <番号> <出力.png>` で、`surfaces.txt` の `element` どおりに重ねた画像を作れます。置き時計ゅうの 11（刮目）も、surface10 に目の部品 `face11.png` を重ねたものです（`build_shell.py` が、表情と同じように切り抜きます）。
 
 各表情の生成元の画像は `devtools/face/src/surface<N>.png` にあります（20 だけは、前の段階の全身の絵 1024x1536 から作ったもの。ほかは手順 2 の `head.png` を描き直した 1024x1024）。20 は髪で位置を合わせると顔の中身が 5 ドットほど下にずれるので、目と口だけを 5 ドット上げてから部品にしています（`RECIPES` の `nudge` と `NUDGE_AREAS`）。さらに、あごと頬の輪郭のまわりは、消しマスク `devtools/face/src/surface20-erase.png` で部品から外し、surface0 の線を使っています（`RECIPES` の `erase`。グレースケールで、255 のところは部品を消し、0 のところは残します。左上はサーフェスの左上）。部品を手で直したくなったら、`face<N>.png` を直接いじらず、このような消しマスクを作って `erase` に書きます（直接いじると、`--all` で消えてしまいます）。合成のしかたを直したら、`python devtools/face/compose-face.py --all` で全部の部品を作り直せます（表情ごとの設定は `compose-face.py` の `RECIPES`）。
 

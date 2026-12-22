@@ -6,7 +6,7 @@ python devtools/svg/build_shell.py [番号...]    番号は 0（表情、瞬き�
   surface0.png        素の立ち絵（231x460）。ナイトキャップはかぶっていない
   cap.png             着せ替えのナイトキャップ（既定で着ける）。surface0 と表情の上に重ねる
   pajama<N>.png       着せ替えのパジャマ（outfits.py の 31 から）。素の絵は水色を着ているので、違う画素だけ
-  face<N>.png         表情の部品。surface0 と違う画素だけ。左上は surface0 の左上（surfaces.txt の element で 0,0 に重ねる）
+  face<N>.png         表情の部品。surface0 と違う画素を GROW だけ膨張させた範囲（アルファは 0 か 255）。左上は surface0 の左上（surfaces.txt の element で 0,0 に重ねる）
   surface101.png      瞬き（目だけ）。surface0 の BLINK の位置に重ねる
   surface102.png      口パク（口だけ）。surface0 の TALK の位置に重ねる
   surface30.png       正装（dress.py）
@@ -14,7 +14,7 @@ python devtools/svg/build_shell.py [番号...]    番号は 0（表情、瞬き�
   surface201-203.png  寝顔の頭の上に浮かぶ z（zzz.py。64x64）
   surface10.png       置き時計ゅう（clock.py。117x224。上の 64 は、頭の飾りが飛び出す空間）。頭の飾りはなく、台座だけ
   popup<N>.png        着せ替えの、頭の飾り（popup.py の 40 から）。surface10 の奥に重ねる（interpolate）
-  face11.png          置き時計ゅうの、見開いた目。surface10 と違う画素だけ
+  face11.png          置き時計ゅうの、見開いた目。surface10 から、表情の部品と同じように切り抜く
 部品を元の絵（surface0、surface10）に重ねても、その表情を丸ごと描いた絵と同じにならないときは、何も書き出さずに止まる。
 surfaces.txt は書き換えない（BLINK と TALK は、surface.append0 の animation の座標と合わせる）。
 """
@@ -39,6 +39,7 @@ from pen import render
 SHELL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'shell', 'master')
 BLINK, TALK = (84, 75), (106, 103)
 NOISE = 3  # 表情の部品に採らない、ごく小さい差
+GROW = 3  # 表情の部品の切り抜きを膨張させる幅。素の絵と同じ色の所が虫食いに抜けず、切り抜きを目で確かめやすい
 FACE = (75, 50, 175, 130)  # 表情で変わってよい範囲（左、上、右、下）
 CLOCK_FACE = (25, 96, 92, 124)  # 置き時計ゅうの、同じ範囲
 JITTER = 10  # この範囲の外の、ブラウザの描画の揺らぎとみなす差（アルファを掛けた値）
@@ -58,8 +59,15 @@ def shrink(path):
     return a
 
 
+def grow(d, r):
+    """マスクを、縦横斜めに r 画素膨張させる。"""
+    h, w = d.shape
+    p = np.pad(d, r)
+    return np.any([p[y:y + h, x:x + w] for y in range(2 * r + 1) for x in range(2 * r + 1)], 0)
+
+
 def part(n, base, img, face=FACE):
-    """base と違う画素だけを残した部品。face の外は、描画の揺らぎだけのはずなので捨てる。"""
+    """base と違う画素を GROW だけ膨張させて切り抜いた部品。アルファは 0 か 255。face の外の違いは、描画の揺らぎだけのはずなので数えない。"""
     x0, y0, x1, y1 = face
     out = np.ones(base.shape[:2], bool)
     out[y0:y1, x0:x1] = False
@@ -69,6 +77,7 @@ def part(n, base, img, face=FACE):
     d = (np.abs(base.astype(int) - img).max(2) > NOISE) & ~out
     if (img[d][:, 3] < 255).any():
         raise SystemExit(f'{n}: 表情の違いが、半透明の画素に掛かっている（重ねても同じ絵にならない）')
+    d = grow(d, GROW) & (img[..., 3] == 255)
     return np.where(d[..., None], img, 0).astype(np.uint8)
 
 
