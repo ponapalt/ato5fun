@@ -19,7 +19,8 @@ COLORS = dict(
     # 肌
     skin='#FEE8DE', skin_lite='#FFF6EE', skin_shade='#F6BFB3', skin_edge='#F8B8A8', skin_line='#B4697C', cheek='#FBA9A6', mouth='#F6A3AD', mouth_dark='#C9607F', tear='#EAF1FF', bubble='#C5DBF8', bubble_line='#6F90C6', gloom='#7C8FDC', gloom_line='#34368A', anger='#C2263C',
     # 目
-    eye='#5B3D97', eye_dark='#3A2068', eye_mid='#9477D0', eye_lite='#E3D0FA', lash='#36184F', white='#FFFFFF', white_shade='#D9D3EE',
+    eye='#5F409B', eye_dark='#33205C', eye_mid='#A985E0', eye_lite='#DDB8F6', eye_line='#2B174C', pupil='#26134A', lid_shade='#D7D1E0',
+    lash='#36184F', lash_hair='#7B55A8', white='#FFFFFF', white_shade='#D9D3EE',
     # ナイトキャップ
     cap='#FDC4DE', cap_shade='#E39FCC', fur='#FDF8F8', fur_shade='#E5DAF0',
     # パジャマ
@@ -529,10 +530,10 @@ def nose():
     fill(ellipse(508, 411, 2.4, 1.8), C['skin_line'], .45)
 
 
-# 目。画面左、画面右の順に、(下まぶたの縁, 瞳の輪郭, 瞳孔, 大きい光, 小さい光)。
+# 目。画面左、画面右の順に、(下まぶたの縁, 瞳の輪郭, 瞳孔, 大きい光の高さ)。
 # 上の縁は LASHES のまぶたの線をそのまま使うので、まつ毛と白目はずれない。下の縁は、画面左の目は目頭から、右の目は目尻から書く
-EYES = (('469,390 466,408 452,418 430,425 410,418 393,408', '415,386c 412,398 420,415 430,423 446,419 463,410 465,394 459,366c 434,366', (443, 394), (423, 394), (453, 382)),
-        ('619,360 611,377 600,385 580,391 560,389 547,372', '549,340c 549,366 556,384 562,389 576,391 592,388 600,370 600,338c 574,334', (574, 362), (557, 358), (592, 355)))
+EYES = (('469,390 466,408 452,418 430,425 410,418 393,408', '415,386c 412,398 420,415 430,423 446,419 463,410 465,394 459,366c 434,366', (443, 394), 394),
+        ('619,360 611,377 600,385 580,391 560,389 547,372', '549,340c 549,366 556,384 562,389 576,391 592,388 600,370 600,338c 574,334', (574, 362), 358))
 # まぶたの線（まつ毛）。目頭から目尻へ書き、最後の点は跳ねの先
 LASHES = ('466,372 450,370 434,373 412,381 395,391 383,399 369,400', '537,354 554,344 584,341 606,342 622,346 637,340')
 FOLDS = ('417,361 434,355 452,353', '541,334 556,329 576,327')  # 二重の線
@@ -540,59 +541,160 @@ BROWS = ('358,346 382,327 408,315 436,305', '530,285 556,281 584,283 612,290')
 MOUTH = ('495,446 500,453 511,455 516,453', '525,452 536,447 545,438')
 
 
-def rim(lid, low):
-    """目の縁。(まぶたの線, 下の縁) を、目頭からまぶた、目尻、下の順に閉じた形と、目尻から下の縁へ進む点の列で返す。"""
+def bezier(p, a, b, q, k=20):
+    """3 次ベジェの上の点の列。"""
+    return [tuple((1 - t)**3 * p[c] + 3 * (1 - t)**2 * t * a[c] + 3 * (1 - t) * t * t * b[c] + t**3 * q[c] for c in (0, 1)) for t in (i / k for i in range(k + 1))]
+
+
+def smooth(pts, k=40):
+    """点の列に、いちばん近い 3 次ベジェを 1 本だけ当てはめる。曲がりが 1 続きになり、点の置き方のむらで線が波打たない。"""
+    ds = [0]
+    for p, q in zip(pts, pts[1:]):
+        ds.append(ds[-1] + math.hypot(q[0] - p[0], q[1] - p[1]))
+    p, q = pts[0], pts[-1]
+    aa = ab = bb = 0
+    ra, rb = [0, 0], [0, 0]
+    for d, z in zip(ds, pts):
+        t = d / ds[-1]
+        u, v = 3 * (1 - t)**2 * t, 3 * (1 - t) * t * t
+        aa, ab, bb = aa + u * u, ab + u * v, bb + v * v
+        for c in (0, 1):
+            e = z[c] - (1 - t)**3 * p[c] - t**3 * q[c]
+            ra[c] += u * e
+            rb[c] += v * e
+    det = aa * bb - ab * ab
+    return bezier(p, [(ra[c] * bb - rb[c] * ab) / det for c in (0, 1)], [(rb[c] * aa - ra[c] * ab) / det for c in (0, 1)], q, k)
+
+
+def unit(p, q):
+    d = math.hypot(q[0] - p[0], q[1] - p[1]) or 1
+    return (q[0] - p[0]) / d, (q[1] - p[1]) / d
+
+
+def join(p, t, u, q, k=.4, n=16):
+    """p から向き t で出て、向き u で q に入る曲線。"""
+    d = math.hypot(q[0] - p[0], q[1] - p[1]) * k
+    return bezier(p, (p[0] + t[0] * d, p[1] + t[1] * d), (q[0] - u[0] * d, q[1] - u[1] * d), q, n)
+
+
+def lower_lid(lid, low):
+    """目尻から目頭のまぶたの端へ進む、下の縁。"""
     top, low = P(lid)[:-1], P(low)
     if top[-1][0] < top[0][0]:  # 画面左の目は、下の縁を目頭から書いてある
         low = low[::-1]
-    return [top[0] + ('c',)] + top[1:-1] + [top[-1] + ('c',)] + low, [top[-1]] + low
+    return sample([top[-1]] + low + [top[0]], k=12)
+
+
+def rim(lid, low):
+    """目の縁。目頭からまぶた、目尻、下の順に閉じた path。まぶたは、まつ毛と同じ線を使う。"""
+    return poly(smooth(P(lid)[:-1]) + lower_lid(lid, low)[1:-1])
 
 
 def eyes(pair=EYES, lids=LASHES):
     """目。素の絵は、眠たげに少し伏せた、得意げな目。まつ毛は、前髪より手前に描く（lashes）。"""
-    for (low, edge, pupil, hi, hi2), lid, deg in zip(pair, lids, (-14, 0)):
-        with shape(rim(lid, low)[0], C['white']):
-            # まぶたの影
-            stroke(P(lid)[:-1], C['eye_dark'], 24, op=.2)
-            iris(P(edge), pupil, hi, hi2, deg)
-        low = sorted(P(edge), key=lambda p: -p[1])[:3]
-        low = sorted((p[0], p[1] + 2.5) for p in low)
-        line(low, HAIRLINE, .4, .5, C['skin_line'], .7)
+    for (low, edge, pupil, hi), lid, deg in zip(pair, lids, (-14, 0)):
+        edge = P(edge)
+        with shape(rim(lid, low), C['white']):
+            iris(edge, pupil, deg)
+            # まぶたの影。白目にも瞳にも落ちる
+            s = smooth(P(lid)[:-1])
+            u = unit(s[1], s[0])
+            s = [(s[0][0] + u[0] * 14, s[0][1] + u[1] * 14)] + s  # 目頭の先まで延ばして、影の端を見せない
+            fill(poly(s + [(x, y + 14) for x, y in s[::-1]]), C['lid_shade'])
+            out[-1] = out[-1].replace('<path', '<path style="mix-blend-mode:multiply"', 1)
+            glints(edge, pupil, hi, deg, lower_lid(lid, low))
+        # 瞳の底を受ける、下まぶたの細い線。瞳が底から離れているときは引かない
+        x0, x1, y1 = min(p[0] for p in edge), max(p[0] for p in edge), max(p[1] for p in edge)
+        s = sorted(p for p in lower_lid(lid, low) if x0 + (x1 - x0) * .2 < p[0] < x1 - (x1 - x0) * .15 and p[1] > y1 - 16)
+        if len(s) > 3 and max(p[1] for p in s) < y1 + 6:
+            ink(s, C['eye_line'], 3, .35, .35, k=2)
 
 
 def lashes(lids=LASHES, folds=FOLDS, pair=EYES):
     """まつ毛と、二重の線。目を閉じた絵では、pair を None にする。
 
-    見栄えを優先して、顔の輪郭や髪にかまわず、いちばん手前に描く。まぶたの線は、目尻の先まで 1 本の筆で引く。
+    見栄えを優先して、顔の輪郭や髪にかまわず、いちばん手前に描く。
     """
     for i, lid in enumerate(lids):
-        ink(P(lid), C['lash'], 13 if pair else 10.5, .36, .34, k=24)
-        if pair:
-            # 目尻から、下の縁に沿って回り込む線
-            s = sample(rim(lid, pair[i][0])[1], k=24)
-            ink(s[:34:3], C['lash'], 7, 0, .95, k=3)
+        lash(P(lid), lower_lid(lid, pair[i][0]) if pair else None)
     for z in folds:
         line(z, 2.4, .5, .4, C['skin_line'], .7)
 
 
-def iris(edge, pupil, hi, hi2, deg):
-    """瞳。上は暗く、下へ行くほど明るい。hi と hi2 は、大小の光。"""
-    xs, ys = [p[0] for p in edge], [p[1] for p in edge]
-    # 大きい光が、瞳の縁で欠けないように内へ寄せる
-    if max(xs) - min(xs) > 40:
-        hi = (max(hi[0], min(p[0] for p in sample(edge, True) if abs(p[1] - hi[1]) < 5) + 9), hi[1])
+def lash(lid, low=None):
+    """上まつ毛。帯、目尻の跳ね、下の縁への回り込みを、継ぎ目のない 1 つの形で描く。low は下の縁（閉じた目では None）。"""
+    mid, tip = smooth(lid[:-1]), lid[-1]
+    n, w = len(mid) - 1, 6.6 if low else 5.4
+    t = [unit(mid[max(0, i - 1)], mid[min(n, i + 1)]) for i in range(n + 1)]
+    up = 1 if mid[-1][0] > mid[0][0] else -1  # 進む向きに対して、上がどちら側か
+    # 目頭は細く入り、目尻へ向けて太くなる
+    h = [w * (.1 + .9 * math.sin(min(1, i / n / .55) * math.pi / 2)) for i in range(n + 1)]
+    at = lambda i, v: (mid[i][0] + t[i][1] * h[i] * v * up, mid[i][1] - t[i][0] * h[i] * v * up)
+    back = lambda v: (-v[0], -v[1])
+    a = round(n * .88)  # ここから先は、跳ねへ流す
+    turn = lambda v, g: (v[0] * math.cos(g) - v[1] * math.sin(g), v[0] * math.sin(g) + v[1] * math.cos(g))
+    go = unit(mid[-1], tip)
+    over, under = turn(go, -.12 * up), turn(go, -.62 * up)  # 先を針のように細らせず、くさび形に抜く
+    top = [at(i, 1) for i in range(a + 1)]
+    bottom = [at(i, -1) for i in range(a + 1)]
+    edge = top + join(top[-1], t[a], over, tip)[1:]
+    if low:
+        # 目尻から下の縁に沿って、細く抜ける
+        ds, j = 0, 0
+        while ds < 23:
+            ds += math.hypot(low[j + 1][0] - low[j][0], low[j + 1][1] - low[j][1])
+            j += 1
+        end, down = low[j], unit(low[max(0, j - 3)], low[j])
+        k = next(i for i in range(j) if math.hypot(low[i][0] - low[0][0], low[i][1] - low[0][1]) > 7)
+        d = unit(low[0], low[k + 1])
+        q = (low[k][0] + d[1] * 3.2 * up, low[k][1] - d[0] * 3.2 * up)
+        edge += join(tip, back(under), d, q, .4)[1:] + join(q, d, down, end)[1:] + join(end, back(down), back(t[a]), bottom[-1], .42)[1:]
+    else:
+        edge += join(tip, back(under), back(t[a]), bottom[-1])[1:]
+    with shape(poly(edge + bottom[-2::-1]), C['lash']):
+        # 髪の色の筋を、毛の流れに沿って通す。縁には暗い色を残し、目の形をぼかさない
+        for x0, x1, v in ((.24, .93, .3), (.32, .86, -.3)):
+            ink([at(i, v) for i in range(round(n * x0), round(n * x1) + 1, 3)], C['lash_hair'], 1.9, .3, .4)
+
+
+def hill(x, y, rx, ry, bottom):
+    """上へふくらむ山型の弧から、bottom までの面。(x, y) が頂点。"""
+    return poly([(x + rx * math.sin(i * math.pi / 24), y + ry * (1 - math.cos(i * math.pi / 24))) for i in range(-12, 13)] + [(x + rx, bottom), (x - rx, bottom)])
+
+
+def iris(edge, pupil, deg):
+    """瞳。上は暗く、下の半分に、山型の明るい帯を 2 段に重ねる。帯の高さと瞳孔の大きさは、瞳孔から瞳の底までの長さで決まる。"""
     if len(edge[0]) > 2:  # 上の端は、まぶたの線の下まで延ばして隠す
         edge = [(p[0], p[1] - 9, *p[2:]) if i in (0, len(edge) - 2, len(edge) - 1) else p for i, p in enumerate(edge)]
-    x, w = (min(xs) + max(xs)) / 2, (max(xs) - min(xs)) / 50
+    xs, ys = [p[0] for p in edge], [p[1] for p in edge]
+    (x, y), w = pupil, max(xs) - min(xs)
+    d = max(ys) - y
     g = nid('g')
-    defs.append(f'<linearGradient id="{g}" gradientUnits="userSpaceOnUse" x1="{f(x)}" y1="{min(ys)}" x2="{f(x + 6 * (deg != 0))}" y2="{max(ys)}">'
-                + ''.join(f'<stop offset="{o}" stop-color="{C[k]}"/>' for o, k in ((.1, 'eye_dark'), (.5, 'eye'), (.68, 'eye_mid'), (.88, 'eye_lite'), (1, 'eye_mid'))) + '</linearGradient>')
-    with shape(edge, f'url(#{g})', C['eye'], 3):
-        fill(ellipse(x, max(ys) - 9, 15 * w, 6.5, deg), C['eye_lite'], .9)
-        fill(ellipse(x - 3, max(ys) - 9, 7 * w, 3.6, deg), '#FFFFFF', .85)
-        fill(ellipse(*pupil, 6.2 * w ** .5, 8.5, deg), C['eye_dark'])
-        fill(ellipse(*hi, 4.8, 4, deg), '#FFFFFF')
-        fill(ellipse(*hi2, 2.6, 3, deg), '#FFFFFF', .8)
+    defs.append(f'<linearGradient id="{g}" gradientUnits="userSpaceOnUse" x1="{f(x)}" y1="{f(y - d * 1.2)}" x2="{f(x)}" y2="{f(y + d * .3)}">'
+                f'<stop offset="0" stop-color="{C["eye_dark"]}"/><stop offset="1" stop-color="{C["eye"]}"/></linearGradient>')
+    with shape(edge, f'url(#{g})', C['eye_line'], 3.6):
+        emit(f'<g transform="rotate({deg * .6:g} {x} {y})">')
+        fill(hill(x, y - d * .18, w * .66, d * 1.15, y + d * 2), C['eye_mid'])
+        fill(hill(x, y + d * .36, w * .66, d * 1.5, y + d * 2), C['eye_lite'])
+        fill(ellipse(x, y, w * .14, d * .43), C['pupil'])
+        emit('</g>')
+
+
+def glints(edge, pupil, hi, deg, low):
+    """瞳の光。左右の目とも、大は左上、小は右下の横長で、瞳の縁を破って白目へ抜ける（目頭側に白目の余りが無いときは、瞳の中に収める）。hi は大きい光の中心の高さ。"""
+    s = sample(edge, True)
+    w = max(p[0] for p in edge) - min(p[0] for p in edge)
+    d = max(p[1] for p in edge) - pupil[1]
+    r = min(w * .15, d * .34)
+    left = min(p[0] for p in s if abs(p[1] - hi) < 5)
+    fill(ellipse(left + r * 1.28, hi, r, r * 1.15, 12 + deg), C['white'])
+    y = pupil[1] + d * .45
+    right = max(p[0] for p in s if abs(p[1] - y) < 5)
+    a, b = w * .13, min(w * .072, d * .14)
+    if max(p[0] for p in low) - right < a:
+        y -= d * .1
+        right = min(p[0] for p in s if p[0] > pupil[0] and y - b * 2 < p[1] < y + b * 1.8) - a * .72
+    emit(f'<rect x="{f(right - a * 1.45)}" y="{f(y - b)}" width="{f(a * 2)}" height="{f(b * 2)}" rx="{f(b * .8)}" fill="{C["white"]}" transform="rotate({deg * .6:g} {f(right)} {f(y)})"/>')
 
 
 def brows(pair=BROWS, col=None):
