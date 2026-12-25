@@ -3,7 +3,7 @@
 Makes, from shell/master/ (composed as SSP does, by devtools/flatten-surface.py):
   s0.png s20.png s21.png   whole figures of Ato5fun-chan (231 x 460)
   s10.png s11.png          whole figures of Okidokei-yu (117 x 160)
-  f<N>.png                 face icons (the head of surface N, 140 x 140; Okidokei-yu 120 x 120)
+  f<N>.png                 face icons (the face of surface N, 240 x 240, from devtools/svg/surfaces/; Okidokei-yu 120 x 120)
   ogp.png                  the share image for OGP / Twitter Card (1200 x 630)
   favicon.png              the tab icon (surface0's face, 64 x 64)
 
@@ -45,6 +45,7 @@ WALNUT = (92, 56, 38)
 
 FACES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 20, 21, 22, 23, 24, 25]
 FIGURES = [0, 20, 21, 10, 11]
+FACE_BOX = (57, 22, 193, 158)  # the face icons: left, top, right, bottom in the shell's pixels
 
 
 def flatten(n, path):
@@ -238,8 +239,10 @@ def main():
             surf[n].save(os.path.join(args.out, 's%d.png' % n), optimize=True)
 
         for n in FACES:
-            # the head and the nightcap of surface0 (217 x 217 at the top right of the figure)
-            head = surf[n].crop((14, 0, 231, 217)).resize((140, 140), Image.LANCZOS)
+            # close to the face, so that the expression can be read (136 x 136 of the shell).
+            # Cut from the 4x drawing, because the shell's own pixels would look blurred at this size
+            big = Image.open(os.path.join(ROOT, 'devtools', 'svg', 'surfaces', 'surface%02d.png' % n)).convert('RGBA')
+            head = big.crop(tuple(v * 4 for v in FACE_BOX)).resize((240, 240), Image.LANCZOS)
             head.save(os.path.join(args.out, 'f%d.png' % n), optimize=True)
         for n in (10, 11):
             clk = surf[n]
