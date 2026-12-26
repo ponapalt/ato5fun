@@ -80,6 +80,7 @@ Python 3 と `playwright`、`Pillow`、`numpy`、Chrome が要ります（`colli
 | `devtools/menu/make-menu.ps1` | `ghost/master/menu/menu_*.png`（\0 用）と `menu_clock_*.png`（\1 用）、SSP のダークモード用の `menu_dark_*.png` と `menu_clock_dark_*.png` | なし |
 | `devtools/thumbnail/make-thumbnail.ps1` | ルートの `thumbnail.png`（560x315） | `devtools/thumbnail/text.txt` |
 | `devtools/site/make-site-images.py`（Python） | 紹介サイト `site/img/` の画像（立ち絵、表情の切り抜き、favicon、OGP `ogp.png` 1200x630）。`thumbnail.png` と同じ夜空の絵柄 | OGP の文字だけスクリプトの中 |
+| `devtools/stamp/make-stamp.py`（Python、Pillow） | スタンプ帳プラグイン用の `ghost/master/stamp/stamp1.png` 〜 `stamp3.png`（32x32）。5分を指す時計が、半分 → ななめ → 完成 | なし |
 | `devtools/icon/make-icon.ps1` | タスクトレイのアイコン `ghost/master/icon/awake.png`（surface0 の顔。静止画）と `nap.png`（surface21 の寝顔に z → zZ → zZz。1 コマ 0.9 秒の APNG） | なし |
 
 ```

@@ -1,0 +1,191 @@
+// ato5fun stamp.dic
+//
+// スタンプ帳 (SSP のプラグイン。https://github.com/YAYA-shiori/stampcollection )。
+// プラグインが動いているときだけの遊び。入っていなければ、何も起きない
+//
+// 「あと5分したら押しますわ」と約束し、5分後に押す。ただし、1回では終わらない。
+//   1回目: 押しながら寝てしまい、左半分だけ (stamp1.png)
+//   2回目: 続きを重ねたら、25度ななめ。よだれ付き (stamp2.png)
+//   3回目: 完成 (stamp3.png)。置き時計ゅうが、最初の約束からかかった時間を秒まで告げる
+// 押すのは1日に1回まで。残りは日を改める。同じゴーストのスタンプは上書きされるので、帳面には、いつも1つだけ残る。
+//
+// 何回目まで進んだかは、辞書では覚えず、帳面にある自分のスタンプの題で見分ける
+// (プラグインを入れ直して帳面が新しくなったら、1回目からやり直す)。
+// プラグインの引数の区切りになるので、題とコメントに半角のカンマを書かない。
+// 画像は ghost/master/stamp/ 。devtools/stamp/make-stamp.py で作る
+
+#define	ATO5_STAMP_ID	"379E0DA0-131C-11DD-E1AC-90009E101CFE"
+#define	ATO5_STAMP_SELF	"あと5分ちゃん"
+
+// 題。[0] は使わない (まだ押していない)
+ATO5_STAMP_TITLE
+{
+	_t = (IARRAY, "", "半分だけのスタンプ", "ななめのスタンプ", "完成したスタンプ")
+	_t[TOINT(_argv[0])]
+}
+
+// プラグインからの知らせ。起動したとき (ATO5_BOOT より先に来る) と、どこかのゴーストがスタンプを押したときに来る。
+// 覚えるだけで、何も話さない。次の起動でプラグインが外されていてもよいように、保存しない変数にする
+//   ato5_stamp_on: 1 なら、プラグインが動いている  ato5_stamp_stage: 何回目まで押したか (0～3)  ato5_stamp_n: 帳面のスタンプの数
+OnStampInfo
+{
+	void SHIORI3FW.RegisterTempVar("ato5_stamp_on", "ato5_stamp_stage", "ato5_stamp_n")
+	ato5_stamp_on = 0
+	ato5_stamp_stage = 0
+	ato5_stamp_n = 0
+	if TOSTR(reference[4]) == "1" {
+		ato5_stamp_on = 1
+		ato5_stamp_n = TOINT(reference[0])
+		_list = SPLIT(TOSTR(reference[3]), CHR(2))
+		foreach _list; _stamp {
+			_f = SPLIT(_stamp, CHR(1))
+			if _f[0] == ATO5_STAMP_SELF {
+				for _i = 1 ; _i <= 3 ; _i++ {
+					if _f[2] == ATO5_STAMP_TITLE(_i) {
+						ato5_stamp_stage = _i
+					}
+				}
+			}
+		}
+	}
+	""
+}
+
+ATO5_STAMP_TODAY
+{
+	_t = GETTIME
+	"%(_t[0])/%(_t[1])/%(_t[2])"
+}
+
+// 自分から約束を言い出してよいか
+ATO5_STAMP_READY
+{
+	if ato5_stamp_on == 1 && ato5_stamp_stage < 3 && ato5_stamp_at == 0 && ato5_rec_stamp_day != ATO5_STAMP_TODAY {
+		1
+	}
+	else {
+		0
+	}
+}
+
+// 約束する。ふつうモードでは、待たせずに押す
+ATO5_STAMP_PROMISE
+{
+	if ato5_rec_stamp_since == 0 || (ato5_stamp_stage == 0 && ato5_rec_stamp_day != "") {
+		// 最初の約束。前に押したのに帳面に無いなら、帳面が新しくなったので、数え直す。
+		// 約束したまま終了しただけなら、置き時計ゅうが嘘をつかないように、最初の時刻のままにする
+		ato5_rec_stamp_since = ATO5_NOW()
+		ato5_rec_stamp_day = ""
+	}
+	if ATO5_NORMAL {
+		ATO5_STAMP_PRESS(0)
+	}
+	else {
+		ato5_stamp_at = ATO5_NOW() + ATO5_UNIT()
+		void ATO5_DEBT_ADD("stamp", ATO5_UNIT())
+		ATO5_STAMP_PROMISE_LINE
+	}
+}
+
+ATO5_STAMP_PROMISE_LINE
+{
+	if ato5_stamp_stage == 0 {
+		"\0\s[2]あら、スタンプ帳をお持ちですのね。\w9\n\s[0]わたくしのスタンプも、押して差し上げますわ。\w9\n\s[20]……あと5分したら。\w9\1\s[10]ピ。約束、記録シマシタ。\e"
+	}
+	elseif ato5_stamp_stage == 1 {
+		"\0\s[0]スタンプの残り半分、忘れておりませんわよ。\w9\n\s[20]あと5分したら、押しますわ。\w9\1\s[11]……前モ、ソウ言ウテタヤロ。\e"
+	}
+	else {
+		"\0\s[8]あのななめのスタンプ、\n淑女として、見過ごせませんわね。\w9\n\s[20]あと5分したら、直しますわ。\w9\1\s[10]ピ。約束、マタ増エマシタ。\e"
+	}
+}
+
+// スタンプを押すスクリプト。_argv: 0=何回目か 1=コメント
+// (1.4.1 までのプラグインは、押す前の内容を知らせてくるので、押したあとにもう一度尋ねる)
+ATO5_STAMP_SCRIPT
+{
+	"\![raiseplugin," + ATO5_STAMP_ID + ",OnStampAdd,ghost\master\stamp\stamp" + TOSTR(_argv[0]) + ".png," + ATO5_STAMP_TITLE(_argv[0]) + "," + _argv[1] + "]" + /
+	"\![raiseplugin," + ATO5_STAMP_ID + ",OnStampInfoCall]"
+}
+
+// 押す。_argv[0] が 1 なら、5分待たせたあと
+ATO5_STAMP_PRESS
+{
+	_s = ""
+	if ato5_stamp_on == 1 && ato5_stamp_stage < 3 {
+		_lead = "\0\s[0]"
+		if _argv[0] == 1 {
+			_lead = "\0\s[0]5分経ちましたわね。"
+		}
+		ato5_rec_stamp_day = ATO5_STAMP_TODAY
+		if ato5_stamp_stage == 0 {
+			_p = ATO5_STAMP_SCRIPT(1, "押している途中で、寝てしまいましたの。<br>残りの半分は、あと5分したら。")
+			_s = "%(_lead)スタンプを押しますわ。\w9\n\s[20]では……まいりますわよ……\w9\n\s[21]えいっ……zzz%(_p)\w9\w9\1\s[10]ピ。半分ダケ、押サレマシタ。\w9\n\s[11]……押シナガラ寝トルガナ。\w9\0\n\n\s[22]はっ！\w9\n\s[20]……残りの半分は、日を改めて。\w9\nあと5分ほど、いただきますわ。\e"
+		}
+		elseif ato5_stamp_stage == 1 {
+			_p = ATO5_STAMP_SCRIPT(2, "続きを重ねたら、ななめになりましたわ。<br>この青いしずくは、インクですの。")
+			_s = "%(_lead)スタンプの残り半分ですわ。\w9\n\s[20]前の続きに、ぴったり重ねて……\w9\n\s[21]……むにゃ。%(_p)\w9\w9\1\s[10]ピ。傾キ、25度デス。\w9\n\s[11]……ヨダレモ付イトル。\w9\0\n\n\s[22]これはインクですわ！\w9\n\s[20]……直すのは、日を改めて。\e"
+		}
+		else {
+			// 最初の約束の時刻が分からない (記録が消えたなど) ときは、置き時計ゅうに、でたらめな時間を言わせない
+			_note = "3回に分けて、押しましたの。"
+			_clock = "……3回目デ、ヤット1個ヤ。"
+			_sec = ATO5_NOW() - ato5_rec_stamp_since
+			if ato5_rec_stamp_since > 0 && _sec >= 300 {
+				_span = ATO5_SPAN(_sec)
+				_note = "最初の約束から、%(_span)。"
+				_clock = "最初ノ約束カラ、\n%(_span)。\w9\n\s[11]……エライ長イ、5分ヤッタナ。"
+			}
+			_p = ATO5_STAMP_SCRIPT(3, "完成ですわ！<br>%(_note)")
+			_s = "%(_lead)今度こそ、仕上げますわ。\w9\n\s[6]……起きていますわよ。\w9\n\s[7]えいっ！%(_p)\w9\w9\n\s[24]おーっほっほ！\w9まっすぐですわ！\w9\1\s[10]ピ。完成デス。\w9\n%(_clock)\e"
+		}
+	}
+	else {
+		// 待っている間に、帳面が無くなった
+		_s = "\0\s[20]……ふあ。\w9\n\s[2]あら、スタンプ帳は、どちらに？\w9\n\s[24]では、押さなくてよろしいのね！\e"
+	}
+	_s
+}
+
+// 「スタンプを押して」と催促された。急かすと延びる (最大 UNIT*4)
+ATO5_STAMP_ASKED
+{
+	if ato5_stamp_stage >= 3 {
+		"\0\s[8]スタンプなら、もう押して差し上げましたわ。\w9\n\s[24]3回に分けて、丁寧に！\w9\1\s[11]普通ハ、1回ヤ。\e"
+	}
+	elseif ato5_stamp_at > 0 {
+		_old = ato5_stamp_at
+		ato5_stamp_at += ATO5_UNIT()
+		_cap = ATO5_NOW() + ATO5_UNIT() * 4
+		if ato5_stamp_at > _cap {
+			ato5_stamp_at = _cap
+		}
+		void ATO5_DEBT_ADD("stamp", ato5_stamp_at - _old)
+		"\0\s[7]急かさないでくださいまし！\w9\n\s[20]手元がくるうといけませんから、延ばしますわ。\w9\1\s[10]ピ。残リ、%(ATO5_CLOCK_LEFT(ato5_stamp_at - ATO5_NOW()))デス。\e"
+	}
+	elseif ato5_rec_stamp_day == ATO5_STAMP_TODAY {
+		"\0\s[20]今日の分は、もう押しましたわ。\w9\n\s[0]続きは、明日以降の、あと5分後に。\w9\1\s[11]……ソレ、5分後チャウ。\e"
+	}
+	else {
+		ATO5_STAMP_PROMISE
+	}
+}
+
+// 完成したあとの、ふだんのおしゃべり。帳面が無いか、まだ完成していなければ空
+ATO5_STAMP_TALK
+{
+	_s = ""
+	if ato5_stamp_on == 1 && ato5_stamp_stage == 3 {
+		_s = ATO5_STAMP_TALK_LINE
+	}
+	_s
+}
+
+ATO5_STAMP_TALK_LINE : nonoverlap
+{
+	"\0\s[0]わたくしのスタンプ、もうご覧になって？\w9\n\s[24]職人が、何度も手を入れた逸品ですわ。\w9\1\s[10]ピ。押ス、寝ル、直ス、デス。\e"
+	"\0\s[0]あのスタンプの時計、\n5分を指しておりますでしょう？\w9\n\s[20]いつ見ても、あと5分。\w9\n\s[5]わたくしの理想の時計ですわ。\w9\1\s[11]……止マットルダケヤ。\e"
+	if ato5_stamp_n > 1 {
+		"\0\s[0]スタンプ帳、%(ato5_stamp_n)個も集まりましたのね。\w9\n\s[3]皆さま、待たせずに押してくださるなんて……\w9\n\s[20]せっかちですわね。\w9\1\s[11]ソレガ普通ヤ。\e"
+	}
+}

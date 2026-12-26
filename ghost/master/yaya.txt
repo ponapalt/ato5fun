@@ -14,3 +14,4 @@ dic, dic/ato5/nap.dic
 dic, dic/ato5/mouse.dic
 dic, dic/ato5/talk.dic
 dic, dic/ato5/dress.dic
+dic, dic/ato5/stamp.dic

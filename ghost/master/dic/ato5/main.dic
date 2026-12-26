@@ -106,6 +106,7 @@ ATO5_INIT
 	ato5_wear_new_t = 0
 	ato5_wear_n = 0	// 続けざまに着替えさせられた回数
 	ato5_wear_t = 0	// 最後に着替えた時刻
+	ato5_stamp_at = 0	// 約束したスタンプを押す時刻。0 = 約束していない (stamp.dic)
 	ato5_lock_at = 0
 	ato5_min_at = 0
 	ato5_suspend_at = 0
@@ -181,6 +182,11 @@ ATO5_REC_INIT
 	}
 	if GETTYPE(ato5_popup) != 3 {
 		ato5_popup = ""	// 置き時計ゅうの頭の飾りの名前 (空 = 着せ替えのないシェル)
+	}
+	// スタンプ帳 (stamp.dic)
+	if GETTYPE(ato5_rec_stamp_since) != 1 {
+		ato5_rec_stamp_since = 0	// 最初に「あと5分したら押す」と約束した時刻
+		ato5_rec_stamp_day = ""	// 最後に押した日 (続きは、日を改める)
 	}
 	// Windows Update の履歴 (OnOSUpdateInfo。起動直後の NOTIFY が ATO5_BOOT より先に来ることがあるので、ここでは型だけ整える)
 	if GETTYPE(ato5_os_n) != 1 {
@@ -456,7 +462,7 @@ ATO5_DB
 	}
 }
 
-// 借金帳に付ける。_argv[0] は種類 (close / nap / futon / talk / reply / read / ask / cliff / snooze / wear)、_argv[1] は秒
+// 借金帳に付ける。_argv[0] は種類 (close / nap / futon / talk / reply / read / ask / cliff / snooze / wear / stamp)、_argv[1] は秒
 ATO5_DEBT_ADD
 {
 	_sec = TOINT(_argv[1])

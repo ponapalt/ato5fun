@@ -75,6 +75,11 @@ OnSecondChange
 			ato5_wear_at = 0
 			_s = "\0\![bind,%(ato5_wear_what)]\e"
 		}
+		elseif ato5_stamp_at > 0 && _now >= ato5_stamp_at {
+			// 約束したスタンプを、5分後に (stamp.dic)
+			ato5_stamp_at = 0
+			_s = ATO5_STAMP_PRESS(1)
+		}
 		elseif ato5_notify_at > 0 && _now >= ato5_notify_at {
 			// 何も知らせない通知 (1起動に ATO5_NOTIFY_MAX 回まで。最小化中は OnSecondChange が NOTIFY になって話せないので、出ない)
 			ato5_notify_at = 0
@@ -107,6 +112,10 @@ OnSecondChange
 				// ときどき、令嬢の顔をしてみせる (ふつうモードでも出す。トークだけで、邪魔にならない)
 				_s = ATO5_FRONT_BEGIN
 			}
+			elseif ATO5_STAMP_READY && RAND(3) == 0 {
+				// スタンプ帳のプラグインがあるときだけ (stamp.dic)
+				_s = ATO5_STAMP_PROMISE
+			}
 			elseif _r < 2 && !ATO5_NORMAL {
 				_s = ATO5_NAP_BEGIN(0)
 			}
@@ -132,6 +141,9 @@ OnSecondChange
 				}
 				elseif RAND(6) == 0 {
 					_s = ATO5_POPUP_TALK
+				}
+				elseif RAND(10) == 0 {
+					_s = ATO5_STAMP_TALK
 				}
 				if _s == "" {
 					_s = ATO5_TALK
@@ -353,6 +365,10 @@ OnCommunicate
 		elseif _want != "" {
 			// 「囚人服を着て」など、着せ替えの頼み
 			_s = ATO5_WEAR_ASKED(_want)
+		}
+		elseif "スタンプ" _in_ TOSTR(reference[1]) && ato5_stamp_on == 1 && !ATO5_BUSY {
+			// スタンプの催促 (stamp.dic)
+			_s = ATO5_STAMP_ASKED
 		}
 		elseif _text == "" {
 			_s = "\0\s[20]……何も書かれていませんわね。\w9\n\s[0]では、わたくしも5分ほど、黙っておりますわ。\e"
@@ -646,6 +662,9 @@ ATO5_SHIFT
 	}
 	if ato5_wear_at > 0 {
 		ato5_wear_at += _d
+	}
+	if ato5_stamp_at > 0 {
+		ato5_stamp_at += _d
 	}
 	if ato5_notify_at > 0 {
 		ato5_notify_at += _d
