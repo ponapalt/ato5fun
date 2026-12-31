@@ -26,7 +26,7 @@
   - ネタバレの節（`#netabare`。以前の `netabare.md`）: 項目ごとの `<details>`（外側は `#netabare-all`）。`#netabare` へのリンクで外側が開く。挙動を変えたら、ここも合わせる。
   - フッターに作者サイト（https://ponadocs.shillest.net/claudia/ ）へのリンクがある。
 - 元にしたテンプレートやゴースト: なし（新規作成）
-- SHIORI: YAYA（`yaya.dll` 6.8.11.0 = Tc608-11、YAYA 6）。文字コード: UTF-8
+- SHIORI: YAYA（`yaya.dll` 6.8.12.0 = Tc608-12、YAYA 6）。文字コード: UTF-8
 - YAYA の仕様書: https://yaya-shiori.github.io/yaya-docs/ （文法と関数は推測で書かず、ここで確かめる）
 
 ## ライセンス
